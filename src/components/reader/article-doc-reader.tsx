@@ -35,7 +35,7 @@ export function ArticleDocReader({
   }, [articleSlug]);
 
   return (
-    <div className="grid min-w-0 gap-8 min-[1280px]:grid-cols-[minmax(0,1fr)_clamp(216px,18vw,256px)]">
+    <div className="grid min-w-0 gap-10 min-[1280px]:grid-cols-[minmax(0,1fr)_200px]">
       <div className="relative isolate z-0 min-w-0">
         <FeishuDoc
           key={articleSlug}

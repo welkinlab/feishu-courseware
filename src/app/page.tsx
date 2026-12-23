@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookOpen, CalendarDays, LogIn } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { LoginModalLazy } from "@/components/auth/login-modal-lazy";
+import { ArticleBanner } from "@/components/reader/article-banner";
 import { ArticleDocReaderLazy } from "@/components/reader/article-doc-reader-lazy";
 import { ArticleNav, type ArticleNavItem } from "@/components/reader/article-nav";
 import { CourseMenu } from "@/components/reader/course-menu";
@@ -9,14 +10,6 @@ import { CourseSidebar } from "@/components/reader/course-sidebar";
 import { LockedArticleCard } from "@/components/reader/locked-article-card";
 import { ReaderScrollChrome } from "@/components/reader/reader-chrome";
 import { Badge } from "@/components/ui/badge";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { maskPhone } from "@/lib/auth/phone";
@@ -93,144 +86,146 @@ export default async function ReaderPage({
     siteSubtitle: siteSettings.siteSubtitle,
   };
   const loginHref = selected ? `/?article=${encodeURIComponent(selected.slug)}&login=1` : "/?login=1";
-  const progressPercent =
-    selectedIndex >= 0 && articles.length > 0
-      ? Math.round(((selectedIndex + 1) / articles.length) * 100)
-      : 0;
 
   return (
     <>
       <link rel="preconnect" href="https://sf1-scmcdn-cn.feishucdn.com" />
       <link rel="preload" as="script" href={FEISHU_SDK_URL} />
-      <header className="fixed inset-x-0 top-0 z-30 h-14 shrink-0 border-b border-[#eceef2] bg-white/92 px-4 backdrop-blur-md sm:px-10 xl:left-[280px]">
-        <div className="mx-auto flex h-full w-full max-w-[1120px] items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <CourseMenu {...sidebarProps} />
-            <Breadcrumb className="hidden sm:block">
-              <BreadcrumbList className="flex-nowrap gap-1.5 text-xs">
-                <BreadcrumbItem>
-                  <BreadcrumbLink asChild className="text-[#6b7280] transition-colors hover:text-[#1d4ed8]">
-                    <Link href="/">{siteSettings.siteName}</Link>
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator className="text-[#d5d9de]">/</BreadcrumbSeparator>
-                <BreadcrumbItem className="min-w-0">
-                  <BreadcrumbPage className="truncate font-medium text-[#202327]">
-                    {selected ? formatArticleTitle(selected.title) : "课程文章"}
-                  </BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
-            <span className="truncate text-sm font-semibold text-[#17191c] sm:hidden">
-              {siteSettings.siteName}
-            </span>
-          </div>
-          {!user ? (
-            <Button
-              asChild
-              size="sm"
-              variant="outline"
-              className="h-9 gap-1.5 rounded-lg border-[#dbe2ec] bg-white px-3.5 text-xs font-medium text-[#202327] shadow-none transition-colors hover:border-[#2563eb]/40 hover:bg-[#f4f8ff] hover:text-[#1d4ed8]"
-            >
-              <Link href={loginHref}><LogIn size={13} />登录</Link>
-            </Button>
-          ) : (
-            <div className="flex items-center gap-2 xl:hidden">
-              <span className="inline-flex h-8 items-center rounded-full border border-[#e6e9ef] bg-[#fafbfc] px-2.5 text-[11px] font-medium text-[#4b5157] tabular-nums">
-                {maskPhone(user.phone)}
-              </span>
+
+      <div
+        data-reader-scroll
+        className="h-dvh overflow-y-auto bg-white [scrollbar-color:#e2e5ea_transparent] [scrollbar-width:thin]"
+      >
+        <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md">
+          <div className="mx-auto flex h-full w-full max-w-[1320px] items-center justify-between gap-4 px-4 sm:px-8">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <CourseMenu {...sidebarProps} />
+              <Link
+                href="/"
+                className="flex min-w-0 items-baseline gap-2.5 transition-opacity hover:opacity-75"
+              >
+                <span className="truncate text-[16px] font-semibold tracking-tight text-[#18181b]">
+                  {siteSettings.siteName}
+                </span>
+                {siteSettings.siteSubtitle ? (
+                  <span className="hidden truncate text-xs text-[#9ca3af] sm:inline">
+                    {siteSettings.siteSubtitle}
+                  </span>
+                ) : null}
+              </Link>
             </div>
-          )}
-        </div>
-      </header>
 
-      <ReaderScrollChrome articleKey={selected?.id ?? "empty"} />
-
-      <main className="h-dvh overflow-hidden bg-[#fafbfc] xl:grid xl:grid-cols-[280px_minmax(0,1fr)]">
-        <CourseSidebar {...sidebarProps} />
-
-        <div className="flex h-full min-h-0 min-w-0 flex-col bg-white">
-          <div className="h-14 shrink-0" aria-hidden="true" />
-
-          <section data-reader-scroll className="relative z-0 min-h-0 flex-1 overflow-y-auto bg-white [scrollbar-width:thin] [scrollbar-color:#d5d9de_transparent]">
             {selected ? (
-              <div className="px-5 pb-16 pt-7 sm:px-10 sm:pt-10 lg:px-10">
-                {requiresLogin ? (
-                  <div className="mx-auto w-full max-w-[1120px]">
-                    <LockedArticleCard
-                      title={selected.title}
-                      summary={selected.summary}
-                      publishedAt={selected.publishedAt}
-                      index={selectedIndex}
-                      total={articles.length}
-                      loginHref={loginHref}
-                    />
-                    <ArticleNav previous={previous} next={next} />
-                  </div>
-                ) : (
-                  <article className="mx-auto w-full max-w-[1120px]">
-                    <header className="mb-4 border-b border-[#f0f2f5] pb-4">
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-[#6b7280]">
-                        <Badge variant={selectedIsPublic ? "success" : "warning"}>
-                          {selectedIsPublic ? "公开文章" : "会员文章"}
-                        </Badge>
-                        <span className="inline-flex items-center gap-1.5 tabular-nums">
-                          <CalendarDays size={12} className="text-[#8a9099]" />
-                          {formatDate(selected.publishedAt)}
-                        </span>
-                        <div className="ml-auto flex items-center gap-2.5">
-                          <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-[#eef1f5] sm:inline-block" aria-hidden="true">
-                            <span
-                              className="block h-full rounded-full bg-[#2563eb]/75"
-                              style={{ width: `${progressPercent}%` }}
-                            />
-                          </span>
-                          <Badge
-                            variant="outline"
-                            className="border-[#e6e9ef] bg-[#fafbfc] font-mono text-[11px] font-medium text-[#525866] tabular-nums"
-                          >
-                            {String(selectedIndex + 1).padStart(2, "0")} / {String(articles.length).padStart(2, "0")}
-                          </Badge>
-                        </div>
-                      </div>
-                      <h1 className="sr-only">{formatArticleTitle(selected.title)}</h1>
-                      {selected.summary ? (
-                        <p className="mb-0 mt-3.5 max-w-2xl text-sm leading-7 text-[#5f6670]">
-                          {selected.summary}
-                        </p>
-                      ) : null}
-                    </header>
-
-                    <ArticleDocReaderLazy articleSlug={selected.slug} phone={user?.phone} />
-
-                    <ArticleNav previous={previous} next={next} />
-
-                    <footer className="flex items-center justify-center py-8 text-xs text-[#8a9099]">
-                      <span>{siteSettings.siteName} · 感谢阅读</span>
-                    </footer>
-                  </article>
-                )}
+              <div className="hidden min-w-0 items-center gap-2 text-[13px] text-[#71717a] lg:flex">
+                <span className="max-w-[360px] truncate">{formatArticleTitle(selected.title)}</span>
               </div>
+            ) : null}
+
+            <div className="flex shrink-0 items-center gap-2.5">
+              {!user ? (
+                <Button
+                  asChild
+                  size="sm"
+                  className="h-9 rounded-full bg-[#18181b] px-4 text-[13px] font-medium text-white shadow-none transition-colors hover:bg-[#27272a]"
+                >
+                  <Link href={loginHref}>登录</Link>
+                </Button>
+              ) : (
+                <>
+                  {user.role === "ADMIN" ? (
+                    <Button
+                      asChild
+                      variant="ghost"
+                      size="sm"
+                      className="hidden h-8 rounded-full px-3 text-xs font-medium text-[#525866] hover:bg-[#f4f5f7] hover:text-[#18181b] sm:inline-flex"
+                    >
+                      <Link href="/admin">管理后台</Link>
+                    </Button>
+                  ) : null}
+                  <span className="inline-flex h-8 items-center rounded-full bg-[#f4f5f7] px-3 text-xs font-medium text-[#3f3f46] tabular-nums xl:hidden">
+                    {maskPhone(user.phone)}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <ReaderScrollChrome articleKey={selected?.id ?? "empty"} />
+
+        <main className="mx-auto w-full max-w-[1320px] px-4 pb-16 pt-2 sm:px-8 xl:grid xl:grid-cols-[252px_minmax(0,1fr)] xl:gap-12">
+          <CourseSidebar {...sidebarProps} />
+
+          <div className="min-w-0 pt-2 xl:pt-4">
+            {selected ? (
+              requiresLogin ? (
+                <div className="mx-auto w-full max-w-[960px]">
+                  <LockedArticleCard
+                    title={selected.title}
+                    summary={selected.summary}
+                    publishedAt={selected.publishedAt}
+                    index={selectedIndex}
+                    total={articles.length}
+                    loginHref={loginHref}
+                  />
+                  <ArticleNav previous={previous} next={next} />
+                </div>
+              ) : (
+                <article className="mx-auto w-full max-w-[980px]">
+                  <ArticleBanner variant={selectedIndex} className="mb-6" />
+
+                  <header className="mb-4 flex flex-wrap items-center gap-2.5 text-xs text-[#8b929e]">
+                    <Badge
+                      variant={selectedIsPublic ? "secondary" : "warning"}
+                      className={
+                        selectedIsPublic
+                          ? "bg-[#f3f4f6] font-medium text-[#3f3f46]"
+                          : "font-medium"
+                      }
+                    >
+                      {selectedIsPublic ? "公开文章" : "会员文章"}
+                    </Badge>
+                    <span className="tabular-nums">更新于 {formatDate(selected.publishedAt)}</span>
+                    <span className="ml-auto font-mono text-[11px] text-[#9ca3af] tabular-nums">
+                      {String(selectedIndex + 1).padStart(2, "0")} / {String(articles.length).padStart(2, "0")}
+                    </span>
+                    <h1 className="sr-only">{formatArticleTitle(selected.title)}</h1>
+                    {selected.summary ? (
+                      <p className="mb-0 mt-2 w-full max-w-2xl text-[13.5px] leading-6 text-[#71717a]">
+                        {selected.summary}
+                      </p>
+                    ) : null}
+                  </header>
+
+                  <ArticleDocReaderLazy articleSlug={selected.slug} phone={user?.phone} />
+
+                  <ArticleNav previous={previous} next={next} />
+
+                  <footer className="flex items-center justify-center pt-10 text-xs text-[#9ca3af]">
+                    <span>{siteSettings.siteName} · 感谢阅读</span>
+                  </footer>
+                </article>
+              )
             ) : (
-              <Empty className="min-h-[calc(100dvh-3.5rem)] justify-center gap-4 border-0 px-6">
+              <Empty className="min-h-[calc(100dvh-10rem)] justify-center gap-4 border-0 px-6">
                 <EmptyMedia variant="icon"><BookOpen size={20} /></EmptyMedia>
                 <EmptyHeader>
-                  <EmptyTitle className="text-lg text-[#4b5157]">从目录选择一篇课程</EmptyTitle>
+                  <EmptyTitle className="text-lg text-[#3f3f46]">从目录选择一篇课程</EmptyTitle>
                 </EmptyHeader>
               </Empty>
             )}
-          </section>
-        </div>
+          </div>
+        </main>
+      </div>
 
-        {loginOpen ? (
-          <LoginModalLazy
-            open
-            next={nextTarget}
-            returnTo={returnTo}
-            siteName={siteSettings.siteName}
-          />
-        ) : null}
-      </main>
+      {loginOpen ? (
+        <LoginModalLazy
+          open
+          next={nextTarget}
+          returnTo={returnTo}
+          siteName={siteSettings.siteName}
+        />
+      ) : null}
     </>
   );
 }

@@ -30,7 +30,7 @@ export function CourseMenu(props: {
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="size-11 shrink-0 text-[#646a73] hover:bg-[#f3f5f8] hover:text-[#1d4ed8] xl:hidden"
+        className="size-9 shrink-0 rounded-lg text-[#525866] hover:bg-[#f4f5f7] hover:text-[#18181b] xl:hidden"
       >
         <Menu size={19} />
       </Button>

@@ -48,6 +48,7 @@ export function CourseMenuPanel({
           user={user}
           siteName={siteName}
           siteSubtitle={siteSubtitle}
+          showBrand
           onNavigate={onClose}
         />
         <SheetClose asChild>

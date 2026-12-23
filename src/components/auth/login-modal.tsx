@@ -66,28 +66,28 @@ export function LoginModal({
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) router.replace(returnTo); }}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-[408px] gap-0 overflow-hidden rounded-2xl border-[#e4e8f0] bg-white p-0 shadow-[0_24px_64px_rgba(15,23,42,0.18),0_2px_8px_rgba(15,23,42,0.06)] sm:max-w-[408px]">
-        <div className="relative border-b border-[#f0f2f6] bg-gradient-to-b from-[#f5f8ff] via-[#fafcff] to-white px-6 pb-5 pt-7">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-[404px] gap-0 overflow-hidden rounded-2xl border-[#e6e8ec] bg-white p-0 shadow-[0_24px_64px_rgba(15,23,42,0.14),0_2px_8px_rgba(15,23,42,0.05)] sm:max-w-[404px]">
+        <div className="relative border-b border-[#f0f1f4] bg-gradient-to-b from-[#f7f7f9] to-white px-6 pb-5 pt-7">
           <DialogHeader className="gap-3.5 text-left">
             <div className="flex items-center gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#1d4ed8] text-[15px] font-semibold text-white shadow-[0_8px_18px_rgba(37,99,235,0.26)]">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#18181b] text-[15px] font-semibold text-white">
                 {getSiteBadgeChar(siteName)}
               </span>
               <div className="min-w-0 pr-6">
-                <DialogTitle className="truncate text-[17px] font-semibold tracking-tight text-[#17191c]">
+                <DialogTitle className="truncate text-[17px] font-semibold tracking-tight text-[#18181b]">
                   {step === "phone" ? `登录${siteName}` : "输入验证码"}
                 </DialogTitle>
                 <div className="mt-2 flex items-center gap-1.5" aria-hidden="true">
                   <span
                     className={cn(
                       "h-1 rounded-full transition-all duration-200",
-                      step === "phone" ? "w-6 bg-[#2563eb]" : "w-3 bg-[#93c5fd]",
+                      step === "phone" ? "w-6 bg-[#18181b]" : "w-3 bg-[#a1a1aa]",
                     )}
                   />
                   <span
                     className={cn(
                       "h-1 rounded-full transition-all duration-200",
-                      step === "code" ? "w-6 bg-[#2563eb]" : "w-3 bg-[#e2e8f0]",
+                      step === "code" ? "w-6 bg-[#18181b]" : "w-3 bg-[#e4e4e7]",
                     )}
                   />
                 </div>
@@ -103,11 +103,11 @@ export function LoginModal({
           {step === "phone" ? (
             <form action={requestFormAction} className="grid gap-5">
               <div className="grid gap-2">
-                <Label htmlFor="modal-phone" className="text-xs font-medium text-[#4b5157]">
+                <Label htmlFor="modal-phone" className="text-xs font-medium text-[#525866]">
                   手机号
                 </Label>
-                <div className="flex h-12 items-center overflow-hidden rounded-xl border border-[#d8dde6] bg-[#fafbfc] transition-all focus-within:border-[#2563eb] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#2563eb]/15">
-                  <span className="flex h-full w-14 shrink-0 items-center justify-center border-r border-[#e6e9ef] text-xs font-semibold text-[#525866] tabular-nums">
+                <div className="flex h-12 items-center overflow-hidden rounded-xl border border-[#e2e5ea] bg-[#f7f8fa] transition-all focus-within:border-[#18181b] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#18181b]/10">
+                  <span className="flex h-full w-14 shrink-0 items-center justify-center border-r border-[#e6e8ec] text-xs font-semibold text-[#525866] tabular-nums">
                     +86
                   </span>
                   <Input
@@ -119,7 +119,7 @@ export function LoginModal({
                     placeholder="请输入手机号"
                     value={phone}
                     onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 11))}
-                    className="h-full border-0 bg-transparent px-3.5 text-[15px] font-medium tracking-[0.04em] text-[#17191c] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#98a0ab] tabular-nums shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                    className="h-full border-0 bg-transparent px-3.5 text-[15px] font-medium tracking-[0.04em] text-[#18181b] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9ca3af] tabular-nums shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
                     autoFocus
                     required
                   />
@@ -136,7 +136,7 @@ export function LoginModal({
               <Button
                 type="submit"
                 disabled={requestPending}
-                className="h-11 rounded-xl bg-gradient-to-b from-[#2563eb] to-[#1d4ed8] text-sm font-medium shadow-[0_8px_20px_rgba(37,99,235,0.24)] transition-all hover:from-[#1d4ed8] hover:to-[#1e40af] hover:shadow-[0_10px_24px_rgba(37,99,235,0.3)]"
+                className="h-11 rounded-full bg-[#18181b] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#27272a]"
               >
                 {requestPending ? <Loader2 className="size-4 animate-spin" /> : null}
                 {requestPending ? "正在发送…" : "获取验证码"}
@@ -145,9 +145,9 @@ export function LoginModal({
             </form>
           ) : (
             <div className="grid gap-4">
-              <div className="flex items-center justify-between rounded-xl border border-[#eceef4] bg-[#f8f9fc] px-3.5 py-2.5 text-xs">
-                <span className="inline-flex items-center gap-2 font-medium text-[#202327] tabular-nums">
-                  <Smartphone size={13} className="text-[#6b7280]" aria-hidden="true" />
+              <div className="flex items-center justify-between rounded-xl border border-[#eceef2] bg-[#f7f8fa] px-3.5 py-2.5 text-xs">
+                <span className="inline-flex items-center gap-2 font-medium text-[#18181b] tabular-nums">
+                  <Smartphone size={13} className="text-[#71717a]" aria-hidden="true" />
                   {maskedPhone}
                 </span>
                 <Button
@@ -170,11 +170,11 @@ export function LoginModal({
 
                 <div className="grid gap-2.5">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="modal-code" className="text-xs font-medium text-[#4b5157]">
+                    <Label htmlFor="modal-code" className="text-xs font-medium text-[#525866]">
                       6 位验证码
                     </Label>
                     {cooldown > 0 ? (
-                      <span className="text-xs text-[#8a9099] tabular-nums">
+                      <span className="text-xs text-[#9ca3af] tabular-nums">
                         {cooldown}s 后可重发
                       </span>
                     ) : null}
@@ -195,7 +195,7 @@ export function LoginModal({
                       required
                     />
                     <div
-                      className="grid grid-cols-6 gap-2 peer-focus:[&_[data-active='true']]:border-[#2563eb] peer-focus:[&_[data-active='true']]:bg-white peer-focus:[&_[data-active='true']]:ring-2 peer-focus:[&_[data-active='true']]:ring-[#2563eb]/20 peer-focus:[&_[data-caret='true']]:opacity-100"
+                      className="grid grid-cols-6 gap-2 peer-focus:[&_[data-active='true']]:border-[#18181b] peer-focus:[&_[data-active='true']]:bg-white peer-focus:[&_[data-active='true']]:ring-2 peer-focus:[&_[data-active='true']]:ring-[#18181b]/12 peer-focus:[&_[data-caret='true']]:opacity-100"
                       aria-hidden="true"
                     >
                       {OTP_SLOTS.map((slot) => {
@@ -208,15 +208,15 @@ export function LoginModal({
                             className={cn(
                               "relative grid h-12 place-items-center rounded-xl border font-mono text-lg font-semibold transition-all tabular-nums",
                               digit
-                                ? "border-[#c7d2e2] bg-white text-[#17191c] shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
-                                : "border-[#e2e6ee] bg-[#fafbfc] text-[#98a0ab]",
+                                ? "border-[#cfd4dc] bg-white text-[#18181b]"
+                                : "border-[#e6e8ec] bg-[#f7f8fa] text-[#9ca3af]",
                             )}
                           >
                             {digit || (
                               isActiveSlot ? (
                                 <span
                                   data-caret="true"
-                                  className="h-5 w-[1.5px] animate-pulse rounded-full bg-[#2563eb] opacity-0 transition-opacity"
+                                  className="h-5 w-[1.5px] animate-pulse rounded-full bg-[#18181b] opacity-0 transition-opacity"
                                 />
                               ) : null
                             )}
@@ -228,11 +228,11 @@ export function LoginModal({
                 </div>
 
                 {requestState.demoCode ? (
-                  <Alert variant="success" className="flex items-center justify-between gap-3 border-[#d8e5ff] bg-[#f4f8ff] px-3.5 py-2.5">
+                  <Alert variant="success" className="flex items-center justify-between gap-3 border-[#e6e8ec] bg-[#f7f8fa] px-3.5 py-2.5 text-[#18181b]">
                     <div className="flex items-center gap-2.5">
-                      <AlertTitle className="text-xs font-medium text-[#4b5157]">演示验证码</AlertTitle>
+                      <AlertTitle className="text-xs font-medium text-[#525866]">演示验证码</AlertTitle>
                       <AlertDescription className="text-sm leading-none">
-                        <strong className="font-mono text-[15px] font-semibold tracking-[0.18em] text-[#1d4ed8]">
+                        <strong className="font-mono text-[15px] font-semibold tracking-[0.18em] text-[#18181b]">
                           {requestState.demoCode}
                         </strong>
                       </AlertDescription>
@@ -242,7 +242,7 @@ export function LoginModal({
                       variant="ghost"
                       size="sm"
                       onClick={() => setCode(requestState.demoCode ?? "")}
-                      className="h-7 shrink-0 gap-1 rounded-lg bg-white px-2.5 text-xs font-medium text-[#1d4ed8] shadow-[0_1px_2px_rgba(37,99,235,0.1)] hover:bg-[#e8efff]"
+                      className="h-7 shrink-0 gap-1 rounded-full border border-[#e2e5ea] bg-white px-3 text-xs font-medium text-[#18181b] hover:bg-[#f2f3f5]"
                     >
                       {code === requestState.demoCode ? <Check size={12} /> : null}
                       {code === requestState.demoCode ? "已填入" : "填入"}
@@ -267,7 +267,7 @@ export function LoginModal({
                 <Button
                   type="submit"
                   disabled={verifyPending}
-                  className="h-11 rounded-xl bg-gradient-to-b from-[#2563eb] to-[#1d4ed8] text-sm font-medium shadow-[0_8px_20px_rgba(37,99,235,0.24)] transition-all hover:from-[#1d4ed8] hover:to-[#1e40af] hover:shadow-[0_10px_24px_rgba(37,99,235,0.3)]"
+                  className="h-11 rounded-full bg-[#18181b] text-sm font-medium text-white shadow-none transition-colors hover:bg-[#27272a]"
                 >
                   {verifyPending ? <Loader2 className="size-4 animate-spin" /> : null}
                   {verifyPending ? "正在验证…" : "登录并继续"}
@@ -283,7 +283,7 @@ export function LoginModal({
                     variant="ghost"
                     size="sm"
                     disabled={requestPending}
-                    className="h-8 gap-1.5 rounded-lg text-xs text-[#5f6670] hover:bg-[#f4f8ff] hover:text-[#1d4ed8]"
+                    className="h-8 gap-1.5 rounded-full text-xs text-[#71717a] hover:bg-[#f4f5f7] hover:text-[#18181b]"
                   >
                     <RefreshCw size={12} className={requestPending ? "animate-spin" : undefined} />
                     {requestPending ? "正在重发…" : "重新获取"}

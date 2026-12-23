@@ -34,7 +34,6 @@ describe("CourseSidebar", () => {
     render(<CourseSidebar articles={articles} selectedId="article-1" user={null} />);
 
     expect(screen.getByText("公开文章")).toBeInTheDocument();
-    expect(screen.getByText("最后修改 2026/11/30")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /公开文章/ })).toHaveAttribute(
       "href",
       "/?article=article-1",
@@ -96,5 +95,9 @@ describe("CourseSidebar", () => {
     await user.click(screen.getAllByRole("button", { name: "清空搜索" })[1]!);
     expect(screen.getByText("公开文章")).toBeInTheDocument();
     expect(screen.getByText("会员文章")).toBeInTheDocument();
+
+    await user.type(searchInput, "会员");
+    await user.keyboard("{Escape}");
+    expect(searchInput).toHaveValue("");
   });
 });

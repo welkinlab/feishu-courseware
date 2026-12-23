@@ -3,33 +3,33 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: #f6f7f9;
-  --foreground: #17191c;
+  --background: #ffffff;
+  --foreground: #18181b;
   --card: #ffffff;
-  --card-foreground: #17191c;
+  --card-foreground: #18181b;
   --popover: #ffffff;
-  --popover-foreground: #17191c;
-  --primary: #2563eb;
+  --popover-foreground: #18181b;
+  --primary: #18181b;
   --primary-foreground: #ffffff;
-  --secondary: #eef0f3;
-  --secondary-foreground: #34383d;
-  --muted: #f1f3f5;
-  --muted-foreground: #5f6670;
-  --accent: #e8efff;
-  --accent-foreground: #1d4ed8;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #3f3f46;
+  --muted: #f4f5f7;
+  --muted-foreground: #71717a;
+  --accent: #f0f6ff;
+  --accent-foreground: #2563eb;
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
   --success: #2563eb;
   --success-foreground: #1d4ed8;
   --warning: #b45309;
   --warning-foreground: #92400e;
-  --border: #e3e6ea;
-  --input: #d5d9de;
-  --ring: #3b82f6;
+  --border: #eceef2;
+  --input: #e2e5ea;
+  --ring: #18181b;
   --radius: 0.875rem;
-  --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   --font-serif: "Iowan Old Style", "Songti SC", "STSong", "Noto Serif CJK SC", Georgia, serif;
-  --font-mono: "SFMono-Regular", Consolas, monospace;
+  --font-mono: "SFMono-Regular", ui-monospace, Consolas, monospace;
   color-scheme: light;
 }
 
@@ -159,9 +159,14 @@
 
 @utility paper-grid {
   background-image:
-    linear-gradient(rgba(37, 99, 235, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(37, 99, 235, 0.035) 1px, transparent 1px);
+    linear-gradient(rgba(24, 24, 27, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(24, 24, 27, 0.03) 1px, transparent 1px);
   background-size: 32px 32px;
+}
+
+@utility sidebar-fade-mask {
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 36px), transparent 100%);
 }
 
 @media (max-width: 767px) {
