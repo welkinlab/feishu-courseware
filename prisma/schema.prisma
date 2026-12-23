@@ -1,0 +1,82 @@
+// Prisma schema for the courseware SQLite database.
+// Existing tables use millisecond timestamps stored as INTEGER, so timestamp
+// fields are BigInt to avoid 32-bit overflow.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// A whitelisted phone number. The first admin is created by scripts/seed-admin.ts.
+model User {
+  id          String   @id
+  phone       String   @unique
+  role        String
+  disabledAt  BigInt?  @map("disabled_at")
+  createdAt   BigInt   @map("created_at")
+  updatedAt   BigInt   @map("updated_at")
+  lastLoginAt BigInt?  @map("last_login_at")
+  sessions    Session[]
+
+  @@map("users")
+}
+
+/// A server-side session. Only the SHA-256 hash of the cookie token is stored.
+model Session {
+  tokenHash  String @id @map("token_hash")
+  userId     String @map("user_id")
+  expiresAt  BigInt @map("expires_at")
+  createdAt  BigInt @map("created_at")
+  lastSeenAt BigInt @map("last_seen_at")
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_sessions_user")
+  @@map("sessions")
+}
+
+/// One SMS/OTP challenge. Codes are stored as SHA-256 hashes with a server pepper.
+model OtpChallenge {
+  id          String  @id
+  phone       String
+  codeHash    String  @map("code_hash")
+  expiresAt   BigInt  @map("expires_at")
+  attempts    Int     @default(0)
+  consumedAt  BigInt? @map("consumed_at")
+  requestIp   String  @map("request_ip")
+  createdAt   BigInt  @map("created_at")
+
+  @@index([phone, createdAt], map: "idx_otp_phone_created")
+  @@map("otp_challenges")
+}
+
+/// Fixed-window counters for OTP and API throttling.
+model RateLimit {
+  bucket      String
+  windowStart BigInt @map("window_start")
+  count       Int    @default(0)
+
+  @@id([bucket, windowStart])
+  @@map("rate_limits")
+}
+
+/// Per-article override of the default first-three-public rule.
+model ArticleVisibility {
+  articleId String  @id @map("article_id")
+  isPublic  Boolean @map("is_public")
+  updatedAt BigInt  @map("updated_at")
+
+  @@map("article_visibility")
+}
+
+/// Key-value site configuration editable from the admin console.
+model SiteSetting {
+  key       String @id
+  value     String
+  updatedAt BigInt @map("updated_at")
+
+  @@map("site_settings")
+}

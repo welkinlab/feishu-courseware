@@ -1,0 +1,11 @@
+node_modules
+.next
+coverage
+.env
+.env.local
+.env.*
+!.env.example
+.feishu-share-password
+*.tsbuildinfo
+data/*.sqlite*
+.DS_Store
