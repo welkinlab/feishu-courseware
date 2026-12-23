@@ -75,6 +75,10 @@ describe("AuditLogTable", () => {
 
     await user.click(screen.getByRole("button", { name: "重置筛选" }));
     expect(screen.getByText("变更手机号")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "13900139999" }));
+    expect(search).toHaveValue("13900139999");
+    expect(screen.getByText("用户登录")).toBeInTheDocument();
   });
 
   it("空日志列表显示空状态", () => {

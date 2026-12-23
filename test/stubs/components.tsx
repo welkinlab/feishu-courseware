@@ -96,6 +96,7 @@ export function EditWhitelistUserDialog({
   isSelf?: boolean;
   isInitialAdmin?: boolean;
   canManageAdmins?: boolean;
+  isExpired?: boolean;
 }) {
   return <div data-testid={`edit-${user.id}`}>编辑</div>;
 }

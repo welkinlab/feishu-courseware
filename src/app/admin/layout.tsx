@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowUpRight } from "lucide-react";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { AdminToastViewport } from "@/components/admin/admin-toast";
 import { UserMenu } from "@/components/auth/user-menu";
 import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/auth/session";
@@ -83,6 +84,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
         <main className="min-w-0 pb-16 pt-5 lg:pt-6">{children}</main>
       </div>
+      <AdminToastViewport />
     </div>
   );
 }

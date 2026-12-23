@@ -124,6 +124,36 @@ describe("EditWhitelistUserDialog", () => {
     expect(formData.get("phone")).toBe("13900139888");
     expect(formData.get("role")).toBe("ADMIN");
   });
+
+  it("已过期用户显示一键续期入口并默认预选 3 年有效期", async () => {
+    mocks.updateWhitelistUserAction.mockResolvedValue({ success: "用户信息已更新" });
+    const user = userEvent.setup();
+    render(
+      <EditWhitelistUserDialog
+        user={{
+          id: "u-exp",
+          phone: "13900139002",
+          role: "READER",
+          disabled_at: null,
+          expires_at: Date.UTC(2025, 0, 1),
+          created_at: 0,
+          updated_at: 0,
+          last_login_at: null,
+        }}
+        isSelf={false}
+        isInitialAdmin={false}
+        isExpired
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "续期" }));
+    expect(screen.getByRole("radio", { name: "3 年" })).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByRole("button", { name: "保存修改" }));
+
+    await waitFor(() => expect(mocks.updateWhitelistUserAction).toHaveBeenCalledTimes(1));
+    const formData = mocks.updateWhitelistUserAction.mock.calls[0]?.[1] as FormData;
+    expect(formData.get("expiryPreset")).toBe("3y");
+  });
 });
 
 describe("TogglePhoneForm", () => {

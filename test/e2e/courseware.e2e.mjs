@@ -128,7 +128,7 @@ try {
   assert(await bodyIncludes(page, "最近操作"), "后台概览缺少最近操作区域");
 
   console.log("[e2e] 白名单新增、停用和恢复");
-  await page.click("loc=role:link[name='白名单管理']");
+  await page.click("loc=role:link[name*='手机号白名单']");
   await waitForPath(page, "/admin/whitelist");
   await waitForText(page, "手机号白名单");
   await page.click("loc=role:button[name='添加用户']");
@@ -161,7 +161,7 @@ try {
         candidate.querySelector('input[name="articleId"]')?.value ===
         "course-opening",
     );
-    form?.querySelector("button")?.click();
+    form?.querySelector('button[type="submit"]')?.click();
     return Boolean(form);
   });
   assert(toggled, "没有找到 course-opening 的可见性表单");
@@ -171,7 +171,7 @@ try {
         candidate.querySelector('input[name="articleId"]')?.value ===
         "course-opening",
     );
-    return form?.querySelector("button")?.textContent?.includes("设为公开");
+    return form?.querySelector('button[type="submit"]')?.textContent?.includes("公开");
   });
 
   console.log("[e2e] 退出管理员并验证公开状态已生效");

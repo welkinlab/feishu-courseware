@@ -1,13 +1,14 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
-import { Check, Loader2, Pencil, Plus } from "lucide-react";
+import { CalendarClock, Check, Loader2, Pencil, Plus } from "lucide-react";
 import {
   addPhoneAction,
   togglePhoneAction,
   updateWhitelistUserAction,
   type WhitelistActionState,
 } from "@/actions/admin";
+import { showAdminToast } from "@/components/admin/admin-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,8 +23,10 @@ import { Label } from "@/components/ui/label";
 import {
   computeExpiryTimestamp,
   formatDateInputValue,
+  parseExpiryDateInput,
   type ExpiryPreset,
 } from "@/lib/auth/membership";
+import { formatDate } from "@/lib/content/articles";
 import type { UserRole, UserRow } from "@/lib/db/models";
 import { cn } from "@/lib/utils";
 
@@ -33,10 +36,25 @@ const ADD_EXPIRY_OPTIONS: Array<{ value: ExpiryPreset; label: string }> = [
   { value: "1y", label: "1 年" },
   { value: "3y", label: "3 年" },
   { value: "permanent", label: "永久" },
-  { value: "custom", label: "自定义" },
+  { value: "custom", label: "选日期" },
 ];
 
 type EditExpiryPreset = "keep" | ExpiryPreset;
+
+function previewExpiryText(
+  preset: EditExpiryPreset,
+  customDate: string,
+  currentExpiresAt: number | null,
+): string {
+  if (preset === "permanent") return "永久有效";
+  if (preset === "keep") {
+    return currentExpiresAt === null ? "永久有效" : `至 ${formatDate(currentExpiresAt)}`;
+  }
+  if (preset === "1y") return `至 ${formatDate(computeExpiryTimestamp(Date.now(), 1))}`;
+  if (preset === "3y") return `至 ${formatDate(computeExpiryTimestamp(Date.now(), 3))}`;
+  const parsed = parseExpiryDateInput(customDate);
+  return parsed ? `至 ${formatDate(parsed)}` : "请选择日期";
+}
 
 export function AddPhoneForm({ canManageAdmins = false }: { canManageAdmins?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -57,6 +75,7 @@ export function AddPhoneForm({ canManageAdmins = false }: { canManageAdmins?: bo
         setExpiryPreset("3y");
         setCustomDate("");
         setOpen(false);
+        showAdminToast(result.success);
       }
       return result;
     },
@@ -110,9 +129,14 @@ export function AddPhoneForm({ canManageAdmins = false }: { canManageAdmins?: bo
             />
 
             <div className="grid gap-2">
-              <Label htmlFor="phone" className="text-xs font-medium text-[#68707a]">
-                手机号
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="phone" className="text-xs font-medium text-[#68707a]">
+                  手机号
+                </Label>
+                <span className="font-mono text-[11px] text-[#9ca3af] tabular-nums">
+                  {phone.length}/11
+                </span>
+              </div>
               <div className="flex h-10 items-center overflow-hidden rounded-xl border border-[#e6e8ec] bg-[#f6f7f9] transition-[border-color,background-color,box-shadow] duration-150 hover:border-[#d4d8e0] focus-within:border-[#18181b] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#18181b]/8">
                 <span className="flex h-full w-12 shrink-0 items-center justify-center border-r border-[#e6e8ec]/90 text-xs font-medium text-[#68707a] tabular-nums">
                   +86
@@ -122,7 +146,7 @@ export function AddPhoneForm({ canManageAdmins = false }: { canManageAdmins?: bo
                   name="phone"
                   type="tel"
                   inputMode="numeric"
-                  placeholder="请输入手机号"
+                  placeholder="请输入 11 位手机号"
                   value={phone}
                   onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 11))}
                   className="h-full border-0 bg-transparent px-3 text-[13.5px] font-medium tracking-[0.02em] text-[#18181b] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9ca3af] tabular-nums shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
@@ -142,7 +166,7 @@ export function AddPhoneForm({ canManageAdmins = false }: { canManageAdmins?: bo
 
             {canManageAdmins ? (
               <div className="grid gap-2">
-                <span className="text-xs font-medium text-[#68707a]">角色</span>
+                <span className="text-xs font-medium text-[#68707a]">身份</span>
                 <div
                   role="radiogroup"
                   aria-label="选择角色"
@@ -179,7 +203,12 @@ export function AddPhoneForm({ canManageAdmins = false }: { canManageAdmins?: bo
 
             {effectiveRole === "READER" ? (
               <div className="grid gap-2">
-                <span className="text-xs font-medium text-[#68707a]">会员有效期</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#68707a]">会员有效期</span>
+                  <span className="font-mono text-[11px] font-medium text-[#1690f0] tabular-nums">
+                    {previewExpiryText(expiryPreset, customDate, null)}
+                  </span>
+                </div>
                 <div
                   role="radiogroup"
                   aria-label="选择会员有效期"
@@ -221,7 +250,7 @@ export function AddPhoneForm({ canManageAdmins = false }: { canManageAdmins?: bo
             ) : (
               <div className="flex items-center justify-between rounded-xl bg-[#f6f7f9] px-3.5 py-2.5 text-xs">
                 <span className="font-medium text-[#68707a]">会员有效期</span>
-                <span className="font-medium text-[#18181b]">永久</span>
+                <span className="font-medium text-[#18181b]">永久有效</span>
               </div>
             )}
 
@@ -242,7 +271,7 @@ export function AddPhoneForm({ canManageAdmins = false }: { canManageAdmins?: bo
               </Button>
               <Button
                 type="submit"
-                disabled={pending}
+                disabled={pending || !phoneReady}
                 className="h-9 rounded-full bg-[#18181b] px-5 text-xs font-medium text-white shadow-none transition-[background-color,transform] duration-150 hover:bg-[#27272a] active:scale-[0.98]"
               >
                 {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Plus className="size-3.5" />}
@@ -261,11 +290,13 @@ export function EditWhitelistUserDialog({
   isSelf,
   isInitialAdmin,
   canManageAdmins = false,
+  isExpired = false,
 }: {
   user: UserRow;
   isSelf: boolean;
   isInitialAdmin: boolean;
   canManageAdmins?: boolean;
+  isExpired?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState(user.phone);
@@ -281,44 +312,65 @@ export function EditWhitelistUserDialog({
       const result = await updateWhitelistUserAction(previousState, formData);
       if (result.success) {
         setOpen(false);
+        showAdminToast(result.success);
       }
       return result;
     },
     initialState,
   );
 
+  const openWithPreset = (preset?: EditExpiryPreset) => {
+    setPhone(user.phone);
+    setRole(user.role);
+    setExpiryPreset(preset ?? (user.role === "READER" ? "keep" : "3y"));
+    setCustomDate(formatDateInputValue(user.expires_at ?? computeExpiryTimestamp()));
+    setFormKey((value) => value + 1);
+    setOpen(true);
+  };
+
   const handleOpenChange = (nextOpen: boolean) => {
-    setOpen(nextOpen);
     if (nextOpen) {
-      setPhone(user.phone);
-      setRole(user.role);
-      setExpiryPreset(user.role === "READER" ? "keep" : "3y");
-      setCustomDate(formatDateInputValue(user.expires_at ?? computeExpiryTimestamp()));
-      setFormKey((value) => value + 1);
+      openWithPreset();
+    } else {
+      setOpen(false);
     }
   };
 
   const roleLocked = isInitialAdmin || isSelf || !canManageAdmins;
   const effectiveRole: UserRole = canManageAdmins ? role : user.role;
   const phoneLocked = isInitialAdmin;
+  const phoneReady = phoneLocked || phone.length === 11;
   const editExpiryOptions: Array<{ value: EditExpiryPreset; label: string }> =
     user.role === "READER"
       ? [
-          { value: "keep", label: "保持不变" },
+          { value: "keep", label: "不改" },
           { value: "1y", label: "1 年" },
           { value: "3y", label: "3 年" },
           { value: "permanent", label: "永久" },
-          { value: "custom", label: "自定义" },
+          { value: "custom", label: "选日期" },
         ]
       : ADD_EXPIRY_OPTIONS;
 
   return (
     <>
+      {isExpired && !user.disabled_at ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => openWithPreset("3y")}
+          className="h-8 rounded-full border-[#fed7aa] bg-[#fff7ed] px-3 text-xs font-medium text-[#c2410c] shadow-none transition-colors hover:border-[#fdba74] hover:bg-[#ffedd5]"
+        >
+          <CalendarClock size={12} aria-hidden="true" />
+          <span>续期</span>
+        </Button>
+      ) : null}
+
       <Button
         type="button"
         size="sm"
         variant="outline"
-        onClick={() => handleOpenChange(true)}
+        onClick={() => openWithPreset()}
         className="h-8 rounded-full border-[#e6e8ec] bg-white px-3 text-xs font-medium text-[#3f3f46] shadow-none transition-[background-color,border-color,color] duration-150 hover:border-[#cfd4dc] hover:bg-[#f7f8fa] hover:text-[#18181b]"
       >
         <Pencil size={12} aria-hidden="true" />
@@ -344,9 +396,16 @@ export function EditWhitelistUserDialog({
             {phoneLocked ? <input type="hidden" name="phone" value={user.phone} /> : null}
 
             <div className="grid gap-2">
-              <Label htmlFor={`edit-phone-${user.id}`} className="text-xs font-medium text-[#68707a]">
-                手机号
-              </Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor={`edit-phone-${user.id}`} className="text-xs font-medium text-[#68707a]">
+                  手机号
+                </Label>
+                {!phoneLocked ? (
+                  <span className="font-mono text-[11px] text-[#9ca3af] tabular-nums">
+                    {phone.length}/11
+                  </span>
+                ) : null}
+              </div>
               <div
                 className={cn(
                   "flex h-10 items-center overflow-hidden rounded-xl border border-[#e6e8ec] bg-[#f6f7f9] transition-[border-color,background-color,box-shadow] duration-150",
@@ -374,7 +433,7 @@ export function EditWhitelistUserDialog({
 
             {canManageAdmins ? (
               <div className="grid gap-2">
-                <span className="text-xs font-medium text-[#68707a]">角色</span>
+                <span className="text-xs font-medium text-[#68707a]">身份</span>
                 <div
                   role="radiogroup"
                   aria-label="编辑用户角色"
@@ -417,7 +476,12 @@ export function EditWhitelistUserDialog({
 
             {effectiveRole === "READER" ? (
               <div className="grid gap-2">
-                <span className="text-xs font-medium text-[#68707a]">会员有效期</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#68707a]">会员有效期</span>
+                  <span className="font-mono text-[11px] font-medium text-[#1690f0] tabular-nums">
+                    {previewExpiryText(expiryPreset, customDate, user.expires_at)}
+                  </span>
+                </div>
                 <div
                   role="radiogroup"
                   aria-label="编辑会员有效期"
@@ -464,7 +528,7 @@ export function EditWhitelistUserDialog({
             ) : (
               <div className="flex items-center justify-between rounded-xl bg-[#f6f7f9] px-3.5 py-2.5 text-xs">
                 <span className="font-medium text-[#68707a]">会员有效期</span>
-                <span className="font-medium text-[#18181b]">永久</span>
+                <span className="font-medium text-[#18181b]">永久有效</span>
               </div>
             )}
 
@@ -485,7 +549,7 @@ export function EditWhitelistUserDialog({
               </Button>
               <Button
                 type="submit"
-                disabled={pending}
+                disabled={pending || !phoneReady}
                 className="h-9 rounded-full bg-[#18181b] px-5 text-xs font-medium text-white shadow-none hover:bg-[#27272a]"
               >
                 {pending ? <Loader2 className="size-3.5 animate-spin" /> : null}
@@ -519,6 +583,7 @@ export function TogglePhoneForm({
     startTransition(async () => {
       await togglePhoneAction(data);
       setOpen(false);
+      showAdminToast(disabled ? "账号已重新启用" : "账号已停用");
     });
   };
 

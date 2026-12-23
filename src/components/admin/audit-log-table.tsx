@@ -188,14 +188,23 @@ export function AuditLogTable({ logs }: { logs: AuditLogRow[] }) {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[13px] font-medium text-[#18181b] tabular-nums">
+                      <button
+                        type="button"
+                        onClick={() => handleQueryChange(log.actor_phone)}
+                        title="按该手机号筛选"
+                        className="font-mono text-[13px] font-medium text-[#18181b] tabular-nums transition-colors hover:text-[#1690f0] hover:underline"
+                      >
                         {log.actor_phone}
-                      </span>
+                      </button>
                       {log.actor_role === "ADMIN" ? (
                         <span className="hidden rounded-full bg-[#f2f3f5] px-1.5 py-0.5 text-[10px] font-medium text-[#525866] sm:inline">
                           管理员
                         </span>
-                      ) : null}
+                      ) : (
+                        <span className="hidden rounded-full bg-[#fafbfc] px-1.5 py-0.5 text-[10px] font-medium text-[#8b929e] ring-1 ring-[#eceef2] sm:inline">
+                          会员
+                        </span>
+                      )}
                     </div>
                     <p className="m-0 mt-0.5 truncate text-xs text-[#8b929e] sm:hidden">
                       {log.target_label} · {detailText}

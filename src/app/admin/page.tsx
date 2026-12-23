@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, FileText, ShieldCheck, TriangleAlert, UsersRound } from "lucide-react";
 import { SiteSettingsForm } from "@/components/admin/site-settings-form";
+import { AddPhoneForm } from "@/components/admin/whitelist-forms";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import {
   formatDateTime,
   getAuditActionMeta,
 } from "@/lib/audit-log-format";
+import { isInitialAdminPhone } from "@/lib/auth/membership";
 import { requireAdmin } from "@/lib/auth/session";
 import { buildArticleVisibility } from "@/lib/content/articles";
 import { loadArticleVisibility } from "@/lib/content/article-visibility";
@@ -19,9 +21,10 @@ import { listAuditLogs } from "@/lib/db/audit-logs";
 import { countActiveReaders } from "@/lib/db/users";
 import { cn } from "@/lib/utils";
 
-/** 后台概览：展示站点关键指标、站点设置弹窗入口与最近操作动态。 */
+/** 后台概览：展示站点关键指标、站点信息卡片与最近操作动态。 */
 export default async function AdminPage() {
-  await requireAdmin();
+  const admin = await requireAdmin();
+  const canManageAdmins = isInitialAdminPhone(admin.phone);
 
   const [readers, articles, visibility, siteSettings, recentLogs] = await Promise.all([
     countActiveReaders(),
@@ -52,15 +55,9 @@ export default async function AdminPage() {
             {feed.source === "wiki" ? "知识库同步" : "本地兜底"}
           </span>
         </div>
-        <Button
-          asChild
-          className="relative z-10 h-9 w-full rounded-full bg-[#18181b] px-4 text-[13px] font-medium text-white shadow-none transition-[background-color,transform] duration-150 hover:bg-[#27272a] active:scale-[0.98] sm:w-auto"
-        >
-          <Link href="/admin/whitelist">
-            <UsersRound size={14} aria-hidden="true" />
-            <span>白名单管理</span>
-          </Link>
-        </Button>
+        <div className="relative z-10 flex items-center gap-2">
+          <AddPhoneForm canManageAdmins={canManageAdmins} />
+        </div>
       </header>
 
       {feed.source === "config" ? (
@@ -87,12 +84,13 @@ export default async function AdminPage() {
           className="group block rounded-2xl border border-[#eceef2] bg-white p-4 transition-[border-color,background-color] duration-150 hover:border-[#d4d8e0] hover:bg-[#fafbfc] sm:px-5 sm:py-4"
         >
           <div className="flex items-center justify-between">
-            <p className="m-0 text-xs font-medium text-[#71717a] transition-colors group-hover:text-[#18181b]">
-              课程文章
+            <p className="m-0 inline-flex items-center gap-1.5 text-xs font-medium text-[#71717a] transition-colors group-hover:text-[#18181b]">
+              <FileText size={13} className="text-[#9ca3af]" aria-hidden="true" />
+              <span>课程文章</span>
             </p>
-            <FileText
+            <ArrowUpRight
               size={14}
-              className="text-[#9ca3af] transition-colors group-hover:text-[#18181b]"
+              className="text-[#c4c9d1] transition-[color,transform] duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#18181b]"
               aria-hidden="true"
             />
           </div>
@@ -109,12 +107,13 @@ export default async function AdminPage() {
           className="group block rounded-2xl border border-[#eceef2] bg-white p-4 transition-[border-color,background-color] duration-150 hover:border-[#d4d8e0] hover:bg-[#fafbfc] sm:px-5 sm:py-4"
         >
           <div className="flex items-center justify-between">
-            <p className="m-0 text-xs font-medium text-[#71717a] transition-colors group-hover:text-[#18181b]">
-              可访问用户
+            <p className="m-0 inline-flex items-center gap-1.5 text-xs font-medium text-[#71717a] transition-colors group-hover:text-[#18181b]">
+              <UsersRound size={13} className="text-[#9ca3af]" aria-hidden="true" />
+              <span>可访问用户</span>
             </p>
             <ArrowUpRight
               size={14}
-              className="text-[#9ca3af] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#18181b]"
+              className="text-[#c4c9d1] transition-[color,transform] duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#18181b]"
               aria-hidden="true"
             />
           </div>
@@ -131,10 +130,15 @@ export default async function AdminPage() {
           className="group block rounded-2xl border border-[#eceef2] bg-white p-4 transition-[border-color,background-color] duration-150 hover:border-[#d4d8e0] hover:bg-[#fafbfc] sm:px-5 sm:py-4"
         >
           <div className="flex items-center justify-between">
-            <p className="m-0 text-xs font-medium text-[#71717a] transition-colors group-hover:text-[#18181b]">
-              公开阅读
+            <p className="m-0 inline-flex items-center gap-1.5 text-xs font-medium text-[#71717a] transition-colors group-hover:text-[#18181b]">
+              <ShieldCheck size={13} className="text-[#1690f0]" aria-hidden="true" />
+              <span>公开阅读</span>
             </p>
-            <ShieldCheck size={14} className="text-[#1690f0]" aria-hidden="true" />
+            <ArrowUpRight
+              size={14}
+              className="text-[#c4c9d1] transition-[color,transform] duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#18181b]"
+              aria-hidden="true"
+            />
           </div>
           <div className="mt-2.5 flex items-baseline gap-1.5">
             <strong className="text-[26px] font-semibold leading-none tracking-tight text-[#18181b] tabular-nums">

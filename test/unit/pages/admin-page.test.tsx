@@ -23,6 +23,9 @@ vi.mock("next/link", async () => import("@/test/stubs/next-link"));
 vi.mock("@/components/admin/site-settings-form", async () =>
   import("@/test/stubs/components"),
 );
+vi.mock("@/components/admin/whitelist-forms", async () =>
+  import("@/test/stubs/components"),
+);
 vi.mock("@/lib/auth/session", () => ({
   requireAdmin: vi.fn(async () => mocks.admin),
 }));

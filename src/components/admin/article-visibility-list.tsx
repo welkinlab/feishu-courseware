@@ -2,9 +2,8 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, LockKeyhole, Search, ShieldCheck, X } from "lucide-react";
+import { ArrowUpRight, Search, X } from "lucide-react";
 import { ArticleVisibilityForm } from "@/components/admin/article-visibility-form";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { formatDate } from "@/lib/content/articles";
@@ -183,27 +182,7 @@ export function ArticleVisibilityList({
                   </small>
                 </span>
               </Link>
-              <div className="flex shrink-0 items-center justify-end gap-2.5">
-                <Badge
-                  variant={article.isPublic ? "secondary" : "warning"}
-                  className={
-                    article.isPublic
-                      ? "border-0 bg-[#eef6ff] px-2.5 py-0.5 text-[11px] font-medium text-[#1690f0]"
-                      : "border-0 bg-[#fef6e8] px-2.5 py-0.5 text-[11px] font-medium text-[#b45309]"
-                  }
-                >
-                  {article.isPublic ? (
-                    <>
-                      <ShieldCheck size={11} className="mr-1" aria-hidden="true" />
-                      公开
-                    </>
-                  ) : (
-                    <>
-                      <LockKeyhole size={10} className="mr-1" aria-hidden="true" />
-                      会员
-                    </>
-                  )}
-                </Badge>
+              <div className="flex shrink-0 items-center justify-end">
                 <ArticleVisibilityForm
                   articleId={article.id}
                   title={article.displayTitle}

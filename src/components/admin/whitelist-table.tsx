@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Check, Copy, Search, Shield, X } from "lucide-react";
+import { showAdminToast } from "@/components/admin/admin-toast";
 import { EditWhitelistUserDialog, TogglePhoneForm } from "@/components/admin/whitelist-forms";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,14 @@ function getUserStatus(user: UserRow, now: number): Exclude<StatusFilter, "all">
 function formatExpiryLabel(user: UserRow): string {
   if (user.role === "ADMIN" || user.expires_at === null) return "永久";
   return formatDate(user.expires_at);
+}
+
+function getExpiringSoonDays(user: UserRow, now: number): number | null {
+  if (user.role === "ADMIN" || user.expires_at === null) return null;
+  const diff = user.expires_at - now;
+  if (diff <= 0) return null;
+  const days = Math.ceil(diff / (24 * 60 * 60 * 1000));
+  return days <= 30 ? days : null;
 }
 
 export function WhitelistTable({
@@ -74,6 +83,7 @@ export function WhitelistTable({
     try {
       await navigator.clipboard?.writeText(phone);
       setCopiedId(id);
+      showAdminToast(`已复制 ${phone}`);
       window.setTimeout(() => {
         setCopiedId((current) => (current === id ? null : current));
       }, 1500);
@@ -203,6 +213,7 @@ export function WhitelistTable({
                   user.phone === initialAdminPhone,
               );
               const expiryLabel = formatExpiryLabel(user);
+              const expiringSoonDays = getExpiringSoonDays(user, referenceNow);
 
               return (
                 <TableRow key={user.id} className="border-[#f0f1f4] hover:bg-[#fafbfc]">
@@ -251,17 +262,24 @@ export function WhitelistTable({
                   </TableCell>
 
                   <TableCell className="hidden text-xs tabular-nums md:table-cell">
-                    <span
-                      className={cn(
-                        status === "expired"
-                          ? "font-medium text-[#d97706]"
-                          : user.role === "ADMIN" || user.expires_at === null
-                            ? "text-[#8b929e]"
-                            : "text-[#525866]",
-                      )}
-                    >
-                      {expiryLabel}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={cn(
+                          status === "expired"
+                            ? "font-medium text-[#d97706]"
+                            : user.role === "ADMIN" || user.expires_at === null
+                              ? "text-[#8b929e]"
+                              : "text-[#525866]",
+                        )}
+                      >
+                        {expiryLabel}
+                      </span>
+                      {expiringSoonDays !== null ? (
+                        <span className="rounded-full bg-[#fff7ed] px-1.5 py-0.5 text-[10px] font-medium text-[#d97706]">
+                          剩 {expiringSoonDays} 天
+                        </span>
+                      ) : null}
+                    </div>
                   </TableCell>
 
                   <TableCell>
@@ -305,6 +323,7 @@ export function WhitelistTable({
                           isSelf={isSelf}
                           isInitialAdmin={isInitialAdmin}
                           canManageAdmins={canManageAdmins}
+                          isExpired={status === "expired"}
                         />
                         {!isSelf ? (
                           <TogglePhoneForm

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Check, Loader2, Pencil, RotateCcw } from "lucide-react";
 import { updateSiteSettingsAction, type SiteSettingsActionState } from "@/actions/admin";
+import { showAdminToast } from "@/components/admin/admin-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +39,7 @@ export function SiteSettingsForm({ initialSettings }: { initialSettings: SiteSet
           siteSubtitle: String(formData.get("siteSubtitle") ?? "").trim(),
         });
         setOpen(false);
+        showAdminToast("站点信息已保存");
       }
       return result;
     },
