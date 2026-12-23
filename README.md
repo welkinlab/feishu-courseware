@@ -1,8 +1,32 @@
 # feishu-courseware
 
-基于 **Next.js 16 + 飞书云文档组件 SDK** 构建的轻量级课程与会员文档阅读站。
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-18181b?style=flat&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![Prisma + SQLite](https://img.shields.io/badge/Prisma-SQLite-2D3748?style=flat&logo=prisma&logoColor=white)](https://www.prisma.io/)
+[![MIT License](https://img.shields.io/badge/License-MIT-18181b?style=flat)](./LICENSE)
+[![X @yucheng_ai](https://img.shields.io/badge/X-@yucheng__ai-18181b?style=flat&logo=x&logoColor=white)](https://x.com/yucheng_ai)
 
-无需同步 Markdown 或转存图片资源，直接以飞书应用身份实时渲染飞书知识库（Wiki）中的只读文档，并内置白名单手机号 OTP 登录、逐篇公开/会员控制、阅读水印、动态站点名称配置与单管理员后台。
+> **把飞书知识库直接变成你的自有品牌会员课件站**：在飞书里照常写文档、保存即上线，0 导出 Markdown、0 转存图床；自带前 3 篇试看、手机号白名单 OTP 登录（非白名单不扣短信费）、限 3 台设备并发防共享、低干扰阅读水印与单文件 SQLite 极简自托管。
+
+> **30 秒零配置本地体验**：项目内置本地示例课程列表兜底与 `DEMO_OTP=true` 演示验证码模式，无需申请飞书应用或配置阿里云短信即可完整体验阅读端、试看门禁与管理后台。复制 `.env.example` 为 `.env.local`（开启 `DEMO_OTP=true`）后执行 `pnpm install && pnpm db:push && pnpm db:seed && pnpm db:demo && pnpm dev` 即可在 `http://127.0.0.1:3001` 预览。
+
+## 界面预览
+
+![Lumno 极简阅读端](docs/screenshots/reader-lumno.png)
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/otp-unlock.png" alt="试看门禁与 6 格验证码登录" />
+      <br />
+      <sub><b>试看门禁与 6 格验证码登录</b></sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/admin-panel.png" alt="管理后台：动态站名、逐篇权限与白名单" />
+      <br />
+      <sub><b>管理后台：动态站名、逐篇权限与白名单</b></sub>
+    </td>
+  </tr>
+</table>
 
 ## 核心特性
 
