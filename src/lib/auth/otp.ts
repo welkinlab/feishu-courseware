@@ -5,6 +5,7 @@ import { isValidPhone, normalizePhone } from "@/lib/auth/phone";
 import { cleanupAuthData } from "@/lib/auth/cleanup";
 import { consumeRateLimit } from "@/lib/auth/rate-limit";
 import { createSession } from "@/lib/auth/session";
+import { recordAuditLog } from "@/lib/db/audit-logs";
 import { findActiveUserByPhone, markUserLogin } from "@/lib/db/users";
 import { sendOtpSms } from "@/lib/auth/sms";
 
@@ -180,12 +181,24 @@ export async function verifyOtp(
   const user = await findActiveUserByPhone(phone);
   if (!user) return null;
 
+  const role = toUserRole(user.role);
   await markUserLogin(user.id, now);
   await createSession(user.id);
+  await recordAuditLog({
+    actorId: user.id,
+    actorPhone: user.phone,
+    actorRole: role,
+    action: "USER_LOGIN",
+    targetType: "USER",
+    targetId: user.id,
+    targetLabel: user.phone,
+    detail: { ip: ip ?? "unknown" },
+    createdAt: now,
+  });
 
   return {
     id: user.id,
     phone: user.phone,
-    role: toUserRole(user.role),
+    role,
   };
 }

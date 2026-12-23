@@ -23,6 +23,7 @@ async function main() {
     update: {
       role: "ADMIN",
       disabledAt: null,
+      expiresAt: null,
       updatedAt: now,
     },
   });

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useFormStatus } from "react-dom";
-import { ChevronDown, LayoutDashboard, Loader2, LogOut, ShieldCheck } from "lucide-react";
+import { ChevronDown, FileText, LayoutDashboard, Loader2, LogOut, ScrollText, ShieldCheck } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -138,6 +138,15 @@ export function UserMenu({
                   <span>管理后台</span>
                 </Link>
                 <Link
+                  href="/admin/articles"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#3f3f46] transition-colors hover:bg-[#f4f5f7] hover:text-[#18181b]"
+                >
+                  <FileText size={14} className="shrink-0 text-[#71717a]" aria-hidden="true" />
+                  <span>文章公开设置</span>
+                </Link>
+                <Link
                   href="/admin/whitelist"
                   role="menuitem"
                   onClick={() => setOpen(false)}
@@ -145,6 +154,15 @@ export function UserMenu({
                 >
                   <ShieldCheck size={14} className="shrink-0 text-[#71717a]" aria-hidden="true" />
                   <span>白名单管理</span>
+                </Link>
+                <Link
+                  href="/admin/logs"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-[#3f3f46] transition-colors hover:bg-[#f4f5f7] hover:text-[#18181b]"
+                >
+                  <ScrollText size={14} className="shrink-0 text-[#71717a]" aria-hidden="true" />
+                  <span>操作日志</span>
                 </Link>
                 <div className="my-1 h-px bg-[#f0f1f4]" role="separator" />
               </>

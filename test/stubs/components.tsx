@@ -89,12 +89,25 @@ export function AddPhoneForm() {
   return <div data-testid="add-phone-form" />;
 }
 
+export function EditWhitelistUserDialog({
+  user,
+}: {
+  user: { id: string; phone: string };
+  isSelf?: boolean;
+  isInitialAdmin?: boolean;
+  canManageAdmins?: boolean;
+}) {
+  return <div data-testid={`edit-${user.id}`}>编辑</div>;
+}
+
 export function TogglePhoneForm({
   id,
   disabled,
 }: {
   id: string;
+  phone?: string;
   disabled: boolean;
+  role?: "ADMIN" | "READER";
 }) {
   return <div data-testid={`toggle-${id}`}>{String(disabled)}</div>;
 }

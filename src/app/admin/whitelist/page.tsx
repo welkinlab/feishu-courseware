@@ -1,79 +1,63 @@
+import { AddPhoneForm } from "@/components/admin/whitelist-forms";
+import { WhitelistTable } from "@/components/admin/whitelist-table";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  getCurrentTimestamp,
+  getInitialAdminPhone,
+  isInitialAdminPhone,
+  isUserExpired,
+} from "@/lib/auth/membership";
 import { requireAdmin } from "@/lib/auth/session";
 import { listUsers } from "@/lib/db/users";
-import { formatDate } from "@/lib/content/articles";
-import { AddPhoneForm, TogglePhoneForm } from "@/components/admin/whitelist-forms";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /** 白名单管理页：页面级鉴权后再读取 Prisma 用户列表。 */
 export default async function WhitelistPage() {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const users = await listUsers();
+  const now = getCurrentTimestamp();
+  const activeCount = users.filter(
+    (user) => !user.disabled_at && !isUserExpired(user, now),
+  ).length;
+  const initialAdminPhone = getInitialAdminPhone();
+  const canManageAdmins = isInitialAdminPhone(admin.phone);
 
   return (
-    <div className="min-h-screen px-4 py-8 sm:px-7 lg:px-10 lg:py-10">
-      <div className="mx-auto w-full max-w-[1120px]">
-      <header className="mb-8">
-        <span className="text-xs font-bold tracking-[0.18em] text-[#6b7280]">ACCESS CONTROL</span>
-        <h1 className="mb-2 mt-2 text-2xl font-semibold tracking-tight text-[#17191c]">手机号白名单</h1>
+    <div className="mx-auto w-full max-w-[960px]">
+      <header className="relative mb-5 flex flex-col items-start justify-between gap-3.5 overflow-hidden rounded-2xl border border-[#eceef2] bg-white px-5 py-4 sm:flex-row sm:items-center sm:px-6 sm:py-5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_120%_at_8%_0%,#eff5fc_0%,transparent_58%),radial-gradient(80%_120%_at_92%_10%,#f8f2ea_0%,transparent_56%)] opacity-85"
+        />
+        <div className="relative z-10 flex items-center gap-2.5">
+          <h1 className="m-0 text-[20px] font-semibold tracking-tight text-[#18181b]">
+            手机号白名单
+          </h1>
+          <span className="inline-flex items-center rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-medium text-[#68707a] ring-1 ring-[#eceef2] tabular-nums">
+            可登录 {activeCount} 人
+          </span>
+        </div>
+        <div className="relative z-10">
+          <AddPhoneForm canManageAdmins={canManageAdmins} />
+        </div>
       </header>
 
-      <Card className="mb-6 rounded-2xl border-[#e3e6ea] bg-white shadow-none">
-        <CardHeader className="border-b border-[#eceef2] px-5 py-5">
-          <CardTitle className="text-sm font-semibold text-[#34383d]">添加访问用户</CardTitle>
+      <Card className="overflow-hidden rounded-2xl border-[#eceef2] bg-white shadow-none">
+        <CardHeader className="flex-row items-center justify-between gap-4 border-b border-[#f0f1f4] px-5 py-3.5 sm:px-6">
+          <CardTitle className="text-[14px] font-semibold tracking-tight text-[#18181b]">
+            白名单
+          </CardTitle>
+          <CardDescription className="text-xs text-[#8b929e] tabular-nums">
+            共 {users.length} 个手机号
+          </CardDescription>
         </CardHeader>
-        <div className="p-5"><AddPhoneForm /></div>
+        <WhitelistTable
+          users={users}
+          currentAdminId={admin.id}
+          initialAdminPhone={initialAdminPhone}
+          canManageAdmins={canManageAdmins}
+          nowTimestamp={now}
+        />
       </Card>
-
-      <Card className="overflow-hidden rounded-2xl border-[#e3e6ea] bg-white shadow-none">
-        <CardHeader className="border-b border-[#eceef2] px-5 py-5">
-          <CardTitle className="text-sm font-semibold text-[#34383d]">白名单</CardTitle>
-          <CardDescription className="text-xs text-[#5f6670]">共 {users.length} 个手机号</CardDescription>
-        </CardHeader>
-        <div className="p-0">
-          <Table containerClassName="rounded-none border-0">
-            <TableHeader>
-              <TableRow>
-                <TableHead>手机号</TableHead>
-                <TableHead className="hidden sm:table-cell">角色</TableHead>
-                <TableHead>状态</TableHead>
-                <TableHead className="hidden md:table-cell">最近登录</TableHead>
-                <TableHead className="text-right">操作</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {users.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">暂无白名单用户</TableCell>
-                </TableRow>
-              ) : users.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <strong className="block text-[13px] font-semibold">{user.phone}</strong>
-                    <span className="mt-0.5 block text-xs text-muted-foreground sm:hidden">{user.role === "ADMIN" ? "管理员" : "读者"}</span>
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground sm:table-cell">{user.role === "ADMIN" ? "管理员" : "读者"}</TableCell>
-                  <TableCell>
-                    <Badge variant={user.disabled_at ? "secondary" : "success"}>
-                      {user.disabled_at ? "已停用" : "可登录"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground md:table-cell">{user.last_login_at ? formatDate(user.last_login_at) : "尚未登录"}</TableCell>
-                  <TableCell className="text-right">
-                    {user.role === "ADMIN" ? (
-                      <span className="text-muted-foreground">—</span>
-                    ) : (
-                      <TogglePhoneForm id={user.id} disabled={Boolean(user.disabled_at)} />
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </Card>
-      </div>
     </div>
   );
 }

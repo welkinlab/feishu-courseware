@@ -79,10 +79,17 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   });
 
   const now = Date.now();
+  const membershipExpired =
+    session?.user.role !== "ADMIN" &&
+    session?.user.expiresAt !== null &&
+    session?.user.expiresAt !== undefined &&
+    session.user.expiresAt <= BigInt(now);
+
   if (
     !session ||
     session.expiresAt <= BigInt(now) ||
-    session.user.disabledAt !== null
+    session.user.disabledAt !== null ||
+    membershipExpired
   ) {
     return null;
   }

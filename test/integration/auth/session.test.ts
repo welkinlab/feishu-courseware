@@ -150,6 +150,16 @@ describe("getSessionUser", () => {
     await expect(getSessionUser()).resolves.toBeNull();
   });
 
+  it("会员已过期的读者会话立即返回 null", async () => {
+    const user = await createTestUser({
+      phone: "13900139000",
+      expiresAt: Date.now() - 1000,
+    });
+    await createSessionFor(user.id);
+
+    await expect(getSessionUser()).resolves.toBeNull();
+  });
+
   it("无效 token 返回 null", async () => {
     cookieJar.set("courseware_session", "not-a-real-token");
     await expect(getSessionUser()).resolves.toBeNull();

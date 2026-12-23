@@ -16,10 +16,11 @@ beforeEach(async () => {
 });
 
 describe("user queries", () => {
-  it("只统计未停用的读者", async () => {
+  it("只统计未停用且未过期的读者", async () => {
     await createTestUser({ phone: "13800000001", role: "ADMIN" });
-    await createTestUser({ phone: "13800000002" });
+    await createTestUser({ phone: "13800000002", expiresAt: Date.now() + 86_400_000 });
     await createTestUser({ phone: "13800000003", disabled: true });
+    await createTestUser({ phone: "13800000004", expiresAt: Date.now() - 1000 });
 
     await expect(countActiveReaders()).resolves.toBe(1);
   });

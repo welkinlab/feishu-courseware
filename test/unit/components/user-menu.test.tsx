@@ -47,11 +47,23 @@ describe("UserMenu", () => {
 
     expect(screen.getByText("管理员")).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "管理后台" })).toHaveAttribute("href", "/admin");
+    expect(screen.getByRole("menuitem", { name: "文章公开设置" })).toHaveAttribute(
+      "href",
+      "/admin/articles",
+    );
     expect(screen.getByRole("menuitem", { name: "白名单管理" })).toHaveAttribute(
       "href",
       "/admin/whitelist",
     );
+    expect(screen.getByRole("menuitem", { name: "操作日志" })).toHaveAttribute(
+      "href",
+      "/admin/logs",
+    );
 
+    await user.click(screen.getByRole("menuitem", { name: "文章公开设置" }));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "个人中心" }));
     fireEvent.mouseDown(screen.getByRole("button", { name: "外部区域" }));
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });

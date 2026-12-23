@@ -165,6 +165,9 @@ describe("verifyOtp", () => {
     expect(challenge.consumedAt).not.toBeNull();
     const updatedUser = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(Number(updatedUser.lastLoginAt)).toBeGreaterThan(0);
+    const loginLogs = await prisma.auditLog.findMany({ where: { action: "USER_LOGIN" } });
+    expect(loginLogs).toHaveLength(1);
+    expect(loginLogs[0]?.actorPhone).toBe("13900139000");
   });
 
   it("验证码错误时增加尝试次数，随后正确验证码仍可登录", async () => {
@@ -230,6 +233,14 @@ describe("verifyOtp", () => {
     await expect(prisma.session.count()).resolves.toBe(0);
     const challenge = await prisma.otpChallenge.findFirstOrThrow();
     expect(challenge.consumedAt).not.toBeNull();
+  });
+
+  it("会员已过期的读者无法通过验证码登录", async () => {
+    await createTestUser({ phone: "13900139000", expiresAt: Date.now() - 1000 });
+    const request = await requestOtp("13900139000", null);
+
+    await expect(verifyOtp("13900139000", request.demoCode!, null)).resolves.toBeNull();
+    await expect(prisma.session.count()).resolves.toBe(0);
   });
 
   it("没有白名单记录时无法登录", async () => {

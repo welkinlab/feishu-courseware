@@ -40,4 +40,22 @@ describe("AdminNav", () => {
       "aria-current",
     );
   });
+
+  it("在文章公开设置页高亮文章公开设置", () => {
+    pathname.value = "/admin/articles";
+    render(<AdminNav articleCount={26} />);
+
+    const articlesLink = screen.getByRole("link", { name: /文章公开设置/ });
+    expect(articlesLink).toHaveAttribute("aria-current", "page");
+    expect(articlesLink).toHaveTextContent("26");
+  });
+
+  it("在操作日志页高亮操作日志", () => {
+    pathname.value = "/admin/logs";
+    render(<AdminNav logCount={12} />);
+
+    const logsLink = screen.getByRole("link", { name: /操作日志/ });
+    expect(logsLink).toHaveAttribute("aria-current", "page");
+    expect(logsLink).toHaveTextContent("12");
+  });
 });

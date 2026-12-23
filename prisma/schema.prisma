@@ -17,6 +17,7 @@ model User {
   phone       String   @unique
   role        String
   disabledAt  BigInt?  @map("disabled_at")
+  expiresAt   BigInt?  @map("expires_at")
   createdAt   BigInt   @map("created_at")
   updatedAt   BigInt   @map("updated_at")
   lastLoginAt BigInt?  @map("last_login_at")
@@ -79,4 +80,23 @@ model SiteSetting {
   updatedAt BigInt @map("updated_at")
 
   @@map("site_settings")
+}
+
+/// Audit log for admin actions and user authentication events.
+model AuditLog {
+  id          String  @id
+  actorId     String? @map("actor_id")
+  actorPhone  String  @map("actor_phone")
+  actorRole   String  @map("actor_role")
+  action      String
+  targetType  String  @map("target_type")
+  targetId    String  @map("target_id")
+  targetLabel String  @map("target_label")
+  detail      String  @default("{}")
+  createdAt   BigInt  @map("created_at")
+
+  @@index([createdAt], map: "idx_audit_logs_created")
+  @@index([action, createdAt], map: "idx_audit_logs_action_created")
+  @@index([targetId, createdAt], map: "idx_audit_logs_target_created")
+  @@map("audit_logs")
 }

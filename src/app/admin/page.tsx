@@ -1,28 +1,34 @@
 import Link from "next/link";
-import { ArrowUpRight, FileText, LockKeyhole, ShieldCheck, TriangleAlert, UsersRound } from "lucide-react";
+import { ArrowUpRight, FileText, ShieldCheck, TriangleAlert, UsersRound } from "lucide-react";
+import { SiteSettingsForm } from "@/components/admin/site-settings-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import {
+  formatAuditDetail,
+  formatDateTime,
+  getAuditActionMeta,
+} from "@/lib/audit-log-format";
 import { requireAdmin } from "@/lib/auth/session";
-import { countActiveReaders } from "@/lib/db/users";
-import { buildArticleVisibility, formatDate, formatArticleTitle } from "@/lib/content/articles";
+import { buildArticleVisibility } from "@/lib/content/articles";
 import { loadArticleVisibility } from "@/lib/content/article-visibility";
 import { getArticleFeedInfo, listPublishedArticles } from "@/lib/content/feishu-articles";
 import { loadSiteSettings } from "@/lib/content/site-settings";
-import { ArticleVisibilityForm } from "@/components/admin/article-visibility-form";
-import { SiteSettingsForm } from "@/components/admin/site-settings-form";
+import { listAuditLogs } from "@/lib/db/audit-logs";
+import { countActiveReaders } from "@/lib/db/users";
+import { cn } from "@/lib/utils";
 
-/** 后台概览与文章公开设置入口。 */
+/** 后台概览：展示站点关键指标、站点设置弹窗入口与最近操作动态。 */
 export default async function AdminPage() {
   await requireAdmin();
 
-  const [readers, articles, visibility, siteSettings] = await Promise.all([
+  const [readers, articles, visibility, siteSettings, recentLogs] = await Promise.all([
     countActiveReaders(),
     listPublishedArticles(),
     loadArticleVisibility(),
     loadSiteSettings(),
+    listAuditLogs({ limit: 8 }),
   ]);
   const feed = getArticleFeedInfo();
   const publicById = buildArticleVisibility(articles, visibility);
@@ -33,135 +39,203 @@ export default async function AdminPage() {
     ? `https://open.feishu.cn/app/${encodeURIComponent(appId)}/auth?q=wiki:wiki:readonly&op_from=openapi&token_type=tenant`
     : "https://open.feishu.cn/app";
 
-  const stats = [
-    { label: "课程文章", value: articles.length, suffix: "篇", note: feed.source === "wiki" ? "知识库同步的课程总数" : "本地兜底文章数", icon: FileText, primary: true },
-    { label: "可访问用户", value: readers, suffix: "人", note: "已启用白名单读者", icon: UsersRound, primary: false },
-    { label: "公开阅读", value: publicCount, suffix: "篇", note: "默认前 3 篇，可逐篇调整", icon: ShieldCheck, primary: false },
-  ];
-
   return (
-    <div className="min-h-screen px-4 py-8 sm:px-7 lg:px-10 lg:py-10">
-      <div className="mx-auto w-full max-w-[1120px]">
-        <header className="mb-8 flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <span className="text-xs font-bold tracking-[0.18em] text-[#6b7280]">WORKSPACE OVERVIEW</span>
-            <h1 className="mb-2 mt-2 text-2xl font-semibold tracking-tight text-[#17191c]">后台概览</h1>
+    <div className="mx-auto w-full max-w-[960px]">
+      <header className="relative mb-5 flex flex-col items-start justify-between gap-3.5 overflow-hidden rounded-2xl border border-[#eceef2] bg-white px-5 py-4 sm:flex-row sm:items-center sm:px-6 sm:py-5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_120%_at_8%_0%,#eff5fc_0%,transparent_58%),radial-gradient(80%_120%_at_92%_10%,#f8f2ea_0%,transparent_56%)] opacity-85"
+        />
+        <div className="relative z-10 flex items-center gap-2.5">
+          <h1 className="m-0 text-[20px] font-semibold tracking-tight text-[#18181b]">后台概览</h1>
+          <span className="inline-flex items-center rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] font-medium text-[#68707a] ring-1 ring-[#eceef2]">
+            {feed.source === "wiki" ? "知识库同步" : "本地兜底"}
+          </span>
+        </div>
+        <Button
+          asChild
+          className="relative z-10 h-9 w-full rounded-full bg-[#18181b] px-4 text-[13px] font-medium text-white shadow-none transition-[background-color,transform] duration-150 hover:bg-[#27272a] active:scale-[0.98] sm:w-auto"
+        >
+          <Link href="/admin/whitelist">
+            <UsersRound size={14} aria-hidden="true" />
+            <span>白名单管理</span>
+          </Link>
+        </Button>
+      </header>
+
+      {feed.source === "config" ? (
+        <Alert variant="warning" className="mb-5 rounded-2xl border-[#f5dfc0] bg-[#fffbf5]">
+          <TriangleAlert />
+          <AlertTitle>当前使用本地兜底列表</AlertTitle>
+          <AlertDescription className="text-xs leading-5">
+            知识库未同步成功{feed.warning ? `：${feed.warning.slice(0, 180)}` : "。"}
+            {permissionIssue ? (
+              <>
+                {" "}
+                <a href={scopeUrl} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
+                  去开通知识库读取权限
+                </a>
+              </>
+            ) : null}
+          </AlertDescription>
+        </Alert>
+      ) : null}
+
+      <section className="mb-5 grid gap-3 sm:grid-cols-3" aria-label="数据统计">
+        <Link
+          href="/admin/articles"
+          className="group block rounded-2xl border border-[#eceef2] bg-white p-4 transition-[border-color,background-color] duration-150 hover:border-[#d4d8e0] hover:bg-[#fafbfc] sm:px-5 sm:py-4"
+        >
+          <div className="flex items-center justify-between">
+            <p className="m-0 text-xs font-medium text-[#71717a] transition-colors group-hover:text-[#18181b]">
+              课程文章
+            </p>
+            <FileText
+              size={14}
+              className="text-[#9ca3af] transition-colors group-hover:text-[#18181b]"
+              aria-hidden="true"
+            />
           </div>
-          <Button asChild className="w-full rounded-xl bg-[#2563eb] shadow-[0_8px_20px_rgba(37,99,235,0.15)] hover:bg-[#1d4ed8] sm:w-auto">
-            <Link href="/admin/whitelist"><UsersRound size={16} />白名单管理</Link>
+          <div className="mt-2.5 flex items-baseline gap-1.5">
+            <strong className="text-[26px] font-semibold leading-none tracking-tight text-[#18181b] tabular-nums">
+              {articles.length}
+            </strong>
+            <span className="text-xs text-[#8b929e]">篇</span>
+          </div>
+        </Link>
+
+        <Link
+          href="/admin/whitelist"
+          className="group block rounded-2xl border border-[#eceef2] bg-white p-4 transition-[border-color,background-color] duration-150 hover:border-[#d4d8e0] hover:bg-[#fafbfc] sm:px-5 sm:py-4"
+        >
+          <div className="flex items-center justify-between">
+            <p className="m-0 text-xs font-medium text-[#71717a] transition-colors group-hover:text-[#18181b]">
+              可访问用户
+            </p>
+            <ArrowUpRight
+              size={14}
+              className="text-[#9ca3af] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#18181b]"
+              aria-hidden="true"
+            />
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-1.5">
+            <strong className="text-[26px] font-semibold leading-none tracking-tight text-[#18181b] tabular-nums">
+              {readers}
+            </strong>
+            <span className="text-xs text-[#8b929e]">人</span>
+          </div>
+        </Link>
+
+        <Link
+          href="/admin/articles"
+          className="group block rounded-2xl border border-[#eceef2] bg-white p-4 transition-[border-color,background-color] duration-150 hover:border-[#d4d8e0] hover:bg-[#fafbfc] sm:px-5 sm:py-4"
+        >
+          <div className="flex items-center justify-between">
+            <p className="m-0 text-xs font-medium text-[#71717a] transition-colors group-hover:text-[#18181b]">
+              公开阅读
+            </p>
+            <ShieldCheck size={14} className="text-[#1690f0]" aria-hidden="true" />
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-1.5">
+            <strong className="text-[26px] font-semibold leading-none tracking-tight text-[#18181b] tabular-nums">
+              {publicCount}
+            </strong>
+            <span className="text-xs text-[#8b929e]">篇</span>
+          </div>
+        </Link>
+      </section>
+
+      <Card className="mb-5 rounded-2xl border-[#eceef2] bg-white shadow-none">
+        <CardHeader className="flex-row items-center justify-between gap-4 border-b border-[#f0f1f4] px-5 py-3.5 sm:px-6">
+          <CardTitle className="text-[14px] font-semibold tracking-tight text-[#18181b]">
+            站点信息
+          </CardTitle>
+          <SiteSettingsForm initialSettings={siteSettings} />
+        </CardHeader>
+        <CardContent className="grid gap-4 px-5 py-4 sm:grid-cols-2 sm:px-6">
+          <div className="min-w-0">
+            <p className="m-0 text-xs font-medium text-[#8b929e]">站点名称</p>
+            <p className="m-0 mt-1 truncate text-[14px] font-medium text-[#18181b]">
+              {siteSettings.siteName}
+            </p>
+          </div>
+          <div className="min-w-0">
+            <p className="m-0 text-xs font-medium text-[#8b929e]">副标题</p>
+            <p className="m-0 mt-1 truncate text-[14px] font-medium text-[#18181b]">
+              {siteSettings.siteSubtitle || <span className="font-normal text-[#a1a7b3]">未设置</span>}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="overflow-hidden rounded-2xl border-[#eceef2] bg-white shadow-none">
+        <CardHeader className="flex-row items-center justify-between gap-4 border-b border-[#f0f1f4] px-5 py-3.5 sm:px-6">
+          <div className="flex items-baseline gap-2.5">
+            <CardTitle className="text-[14px] font-semibold tracking-tight text-[#18181b]">
+              最近操作
+            </CardTitle>
+            <CardDescription className="text-xs text-[#8b929e] tabular-nums">
+              最近 {recentLogs.length} 条
+            </CardDescription>
+          </div>
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="h-8 shrink-0 rounded-full px-3 text-xs font-medium text-[#525866] hover:bg-[#f4f5f7] hover:text-[#18181b]"
+          >
+            <Link href="/admin/logs">
+              <span>全部日志</span>
+              <ArrowUpRight size={13} aria-hidden="true" />
+            </Link>
           </Button>
-        </header>
-
-        {feed.source === "config" ? (
-          <Alert variant="warning" className="mb-6">
-            <TriangleAlert />
-            <AlertTitle>当前使用本地兜底列表</AlertTitle>
-            <AlertDescription className="text-xs leading-5">
-              知识库未同步成功{feed.warning ? `：${feed.warning.slice(0, 180)}` : "。"}
-              {permissionIssue ? (
-                <>
-                  {" "}
-                  <a href={scopeUrl} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
-                    去开通知识库读取权限
-                  </a>
-                </>
-              ) : null}
-            </AlertDescription>
-          </Alert>
-        ) : null}
-
-        <section className="mb-7 grid gap-4 sm:grid-cols-3" aria-label="数据统计">
-          {stats.map((stat) => {
-            const StatIcon = stat.icon;
-            return (
-              <Card key={stat.label} className="rounded-xl border-[#e3e6ea] bg-white shadow-none">
-                <CardContent className="relative p-5">
-                  <div className="relative flex items-start justify-between">
-                    <div>
-                      <p className="m-0 text-xs text-[#5f6670]">{stat.label}</p>
-                      <div className="mt-3 flex items-baseline gap-1.5">
-                        <strong className="text-2xl font-semibold leading-none tracking-tight text-[#202327]">{stat.value}</strong>
-                        <span className="text-xs text-[#5f6670]">{stat.suffix}</span>
-                      </div>
-                    </div>
-                    <StatIcon size={17} className="text-[#5f6670]" />
-                  </div>
-                  <p className="relative mb-0 mt-4 border-t border-[#eceef2] pt-3 text-xs text-[#5f6670]">{stat.note}</p>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </section>
-
-        <Card className="mb-7 rounded-2xl border-[#e3e6ea] bg-white shadow-none">
-          <CardHeader className="border-b border-[#eceef2] px-5 py-5">
-            <CardTitle className="text-sm font-semibold text-[#34383d]">站点设置</CardTitle>
-          </CardHeader>
-          <CardContent className="p-5">
-            <SiteSettingsForm initialSettings={siteSettings} />
-          </CardContent>
-        </Card>
-
-        <Card className="overflow-hidden rounded-2xl border-[#e3e6ea] bg-white shadow-none">
-          <CardHeader className="flex-row items-center justify-between gap-4 border-b border-[#eceef2] px-5 py-5">
-            <div className="grid gap-1.5">
-              <CardTitle className="text-sm font-semibold text-[#34383d]">文章公开设置</CardTitle>
-              <CardDescription className="text-xs text-[#5f6670]">默认前 3 篇公开；逐篇修改后立即生效。</CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          {recentLogs.length === 0 ? (
+            <div className="flex h-32 items-center justify-center text-xs text-[#71717a]">
+              暂无操作记录
             </div>
-            <Button asChild variant="ghost" size="sm" className="shrink-0 text-xs text-[#1d4ed8] hover:bg-[#e8efff]">
-              <Link href="/">查看网站<ArrowUpRight size={13} /></Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="p-0">
-            {articles.length === 0 ? (
-              <Empty className="min-h-40 gap-2 border-0 py-10">
-                <EmptyHeader>
-                  <EmptyTitle className="text-xs font-normal text-[#5f6670]">暂无已发布文章</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <div className="divide-y divide-[#eceef2]">
-                {articles.map((article, index) => {
-                  const isPublic = publicById.get(article.id) ?? false;
-                  return (
-                    <div key={article.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
-                      <Link
-                        href={`/?article=${encodeURIComponent(article.slug)}`}
-                        prefetch={false}
-                        className="group flex min-w-0 flex-1 items-start gap-3"
+          ) : (
+            <div className="divide-y divide-[#f0f1f4]">
+              {recentLogs.map((log) => {
+                const meta = getAuditActionMeta(log.action);
+                return (
+                  <div
+                    key={log.id}
+                    className="flex flex-col gap-1.5 px-5 py-3 transition-colors hover:bg-[#fafbfc] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "shrink-0 border-0 font-medium",
+                          meta.tone === "accent"
+                            ? "bg-[#eef6ff] text-[#1690f0]"
+                            : meta.tone === "danger"
+                              ? "bg-[#fef2f2] text-[#dc2626]"
+                              : "bg-[#f2f3f5] text-[#525866]",
+                        )}
                       >
-                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#f1f3f6] font-mono text-xs font-semibold text-[#5f6670] transition-colors group-hover:bg-[#e8efff] group-hover:text-[#1d4ed8]">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-                        <span className="grid min-w-0 gap-1">
-                          <strong className="truncate text-xs font-semibold text-[#4b5157] transition-colors group-hover:text-[#1d4ed8]">
-                            {formatArticleTitle(article.title)}
-                          </strong>
-                          <small className="flex items-center gap-2 text-xs text-[#5f6670]">
-                            <span>{formatDate(article.publishedAt)}</span>
-                            {article.summary ? (
-                              <>
-                                <span className="size-0.5 rounded-full bg-[#b7bdc5]" />
-                                <span className="max-w-[440px] truncate">{article.summary}</span>
-                              </>
-                            ) : null}
-                          </small>
-                        </span>
-                      </Link>
-                      <div className="flex shrink-0 items-center justify-end gap-2">
-                        <Badge variant={isPublic ? "success" : "warning"}>
-                          {isPublic ? <><ShieldCheck size={10} className="mr-1" />公开</> : <><LockKeyhole size={9} className="mr-1" />会员</>}
-                        </Badge>
-                        <ArticleVisibilityForm articleId={article.id} title={formatArticleTitle(article.title)} isPublic={isPublic} />
-                      </div>
+                        {meta.label}
+                      </Badge>
+                      <span className="truncate text-[13px] font-medium text-[#18181b] tabular-nums">
+                        {log.target_label}
+                      </span>
+                      <span className="hidden truncate text-xs text-[#8b929e] sm:inline">
+                        {formatAuditDetail(log)}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                    <div className="flex shrink-0 items-center gap-3 text-xs text-[#8b929e] tabular-nums">
+                      <span className="font-mono">{log.actor_phone}</span>
+                      <span className="font-mono">{formatDateTime(log.created_at)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { requestOtp, verifyOtp } from "@/lib/auth/otp";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { getClientIp } from "@/lib/auth/request";
-import { destroySession } from "@/lib/auth/session";
+import { destroySession, getSessionUser } from "@/lib/auth/session";
+import { recordAuditLog } from "@/lib/db/audit-logs";
 
 export interface LoginState {
   error?: string;
@@ -46,8 +47,20 @@ export async function verifyCodeAction(
   return { ok: true, next: safeNextPath(next, user.role) };
 }
 
-/** 退出当前会话并回到首页。 */
+/** 退出当前会话并回到首页，同时记录退出日志。 */
 export async function logoutAction() {
+  const user = await getSessionUser();
   await destroySession();
+  if (user) {
+    await recordAuditLog({
+      actorId: user.id,
+      actorPhone: user.phone,
+      actorRole: user.role,
+      action: "USER_LOGOUT",
+      targetType: "USER",
+      targetId: user.id,
+      targetLabel: user.phone,
+    });
+  }
   redirect("/");
 }

@@ -12,17 +12,21 @@ function VisibilitySubmit({ isPublic, title }: { isPublic: boolean; title: strin
     <Button
       type="submit"
       size="sm"
-      variant={isPublic ? "outline" : "default"}
+      variant="outline"
       disabled={pending}
       aria-label={actionLabel}
-      className="whitespace-nowrap"
+      className={
+        isPublic
+          ? "h-8 whitespace-nowrap rounded-full border-[#e6e8ec] bg-white px-3 text-xs font-medium text-[#525866] shadow-none transition-colors hover:border-[#cfd4dc] hover:bg-[#f7f8fa] hover:text-[#18181b]"
+          : "h-8 whitespace-nowrap rounded-full border-transparent bg-[#18181b] px-3 text-xs font-medium text-white shadow-none transition-colors hover:bg-[#27272a] hover:text-white"
+      }
     >
       {pending ? (
-        <Loader2 className="size-3.5 animate-spin" />
+        <Loader2 className="size-3 animate-spin" />
       ) : isPublic ? (
-        <LockKeyhole className="size-3.5" />
+        <LockKeyhole className="size-3" />
       ) : (
-        <ShieldCheck className="size-3.5" />
+        <ShieldCheck className="size-3" />
       )}
       {pending ? "保存中…" : isPublic ? "设为仅会员" : "设为公开"}
     </Button>

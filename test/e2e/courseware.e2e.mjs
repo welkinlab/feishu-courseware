@@ -125,32 +125,36 @@ try {
   await submitDemoCode(page, adminCode);
   await waitForPath(page, "/admin");
   await waitForText(page, "后台概览");
-  assert(await bodyIncludes(page, "文章公开设置"), "后台概览缺少文章设置区域");
+  assert(await bodyIncludes(page, "最近操作"), "后台概览缺少最近操作区域");
 
   console.log("[e2e] 白名单新增、停用和恢复");
   await page.click("loc=role:link[name='白名单管理']");
   await waitForPath(page, "/admin/whitelist");
   await waitForText(page, "手机号白名单");
+  await page.click("loc=role:button[name='添加用户']");
+  await page.waitForSelector("[role='dialog']");
   await page.fill("#phone", NEW_PHONE);
   await page.click("loc=role:button[name='加入白名单']");
-  await waitForText(page, "手机号已加入白名单");
+  await page.waitForFunction(() => !document.querySelector("[role='dialog']"));
+  await waitForText(page, NEW_PHONE);
   assert(await bodyIncludes(page, NEW_PHONE), "新增手机号没有出现在白名单表格");
 
-  await page.evaluate(() => {
-    window.confirm = () => true;
-  });
   await page.click(
     `xpath=//tr[contains(., "${NEW_PHONE}")]//button[contains(normalize-space(.), "停用")]`,
   );
+  await page.waitForSelector("[role='dialog']");
+  await page.click("loc=role:button[name='确认停用']");
   await waitForWhitelistState(page, NEW_PHONE, "已停用");
   await page.click(
     `xpath=//tr[contains(., "${NEW_PHONE}")]//button[contains(normalize-space(.), "重新启用")]`,
   );
+  await page.waitForSelector("[role='dialog']");
+  await page.click("loc=role:button[name='确认启用']");
   await waitForWhitelistState(page, NEW_PHONE, "可登录");
 
   console.log("[e2e] 管理员切换文章公开状态");
-  await page.click("loc=role:link[name='概览']");
-  await waitForPath(page, "/admin");
+  await page.click("loc=role:link[name*='文章公开设置']");
+  await waitForPath(page, "/admin/articles");
   const toggled = await page.evaluate(() => {
     const form = [...document.querySelectorAll("form")].find(
       (candidate) =>
