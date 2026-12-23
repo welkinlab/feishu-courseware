@@ -19,14 +19,13 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/link", async () => import("@/test/stubs/next-link"));
 vi.mock("@/components/reader/article-doc-reader-lazy", async () =>
-  import("@/test/stubs/article-doc-reader-lazy"),
+  import("@/test/stubs/components"),
 );
-vi.mock("@/components/reader/course-menu", async () =>
-  import("@/test/stubs/course-menu"),
+vi.mock("@/components/reader/course-sidebar", async () =>
+  import("@/test/stubs/components"),
 );
-vi.mock("@/components/reader/course-sidebar", async () => import("@/test/stubs/course-sidebar"));
 vi.mock("@/components/auth/login-modal-lazy", async () =>
-  import("@/test/stubs/login-modal-lazy"),
+  import("@/test/stubs/components"),
 );
 vi.mock("@/lib/auth/session", () => ({
   getSessionUser: vi.fn(async () => mocks.user),

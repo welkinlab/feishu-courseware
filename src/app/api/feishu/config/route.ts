@@ -5,7 +5,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { canReadArticle } from "@/lib/content/articles";
 import { loadArticleVisibility } from "@/lib/content/article-visibility";
 import { listPublishedArticles } from "@/lib/content/feishu-articles";
-import { isTrustedSiteOrigin } from "@/lib/site-origin";
+import { isTrustedSiteOrigin } from "@/lib/site";
 
 export const runtime = "nodejs";
 

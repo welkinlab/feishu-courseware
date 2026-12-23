@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 vi.mock("@/components/reader/article-doc-reader", async () =>
-  import("@/test/stubs/article-doc-reader"),
+  import("@/test/stubs/components"),
 );
-vi.mock("@/components/auth/login-modal", async () => import("@/test/stubs/login-modal"));
+vi.mock("@/components/auth/login-modal", async () => import("@/test/stubs/components"));
 
 import { ArticleDocReaderLazy } from "@/components/reader/article-doc-reader-lazy";
 import { LoginModalLazy } from "@/components/auth/login-modal-lazy";

@@ -6,7 +6,6 @@ import userEvent from "@testing-library/user-event";
 import type { SidebarArticle } from "@/components/reader/course-sidebar";
 
 vi.mock("next/link", async () => import("@/test/stubs/next-link"));
-vi.mock("@/components/auth/logout-button", async () => import("@/test/stubs/logout-button"));
 
 import { CourseSidebar } from "@/components/reader/course-sidebar";
 
@@ -48,7 +47,7 @@ describe("CourseSidebar", () => {
     );
   });
 
-  it("读者看到脱敏手机号和登录状态", () => {
+  it("已登录读者直接访问会员文章且侧栏不重复渲染账号栏", () => {
     render(
       <CourseSidebar
         articles={articles}
@@ -56,25 +55,11 @@ describe("CourseSidebar", () => {
       />,
     );
 
-    expect(screen.getByText("139 **** 9000")).toBeInTheDocument();
-    expect(screen.getByText("已登录")).toBeInTheDocument();
-    expect(screen.getByTestId("logout")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "后台" })).not.toBeInTheDocument();
-  });
-
-  it("管理员额外看到后台入口", () => {
-    render(
-      <CourseSidebar
-        articles={articles}
-        user={{ phone: "13800138000", role: "ADMIN" }}
-      />,
-    );
-
-    expect(screen.getByText("管理员")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "后台" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /会员文章/ })).toHaveAttribute(
       "href",
-      "/admin",
+      "/?article=article-2",
     );
+    expect(screen.queryByText("139 **** 9000")).not.toBeInTheDocument();
   });
 
   it("支持按关键词实时搜索课程并清空搜索", async () => {

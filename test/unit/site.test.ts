@@ -1,8 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isTrustedSiteOrigin } from "@/lib/site-origin";
+import { getSiteBadgeChar, isTrustedSiteOrigin } from "@/lib/site";
 
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+describe("getSiteBadgeChar", () => {
+  it("提取站点名称首字符并对英文字母大写，空白时回退默认值", () => {
+    expect(getSiteBadgeChar("飞书实战课件")).toBe("飞");
+    expect(getSiteBadgeChar(" feishu course ")).toBe("F");
+    expect(getSiteBadgeChar("   ")).toBe("课");
+  });
 });
 
 describe("isTrustedSiteOrigin", () => {

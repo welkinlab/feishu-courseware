@@ -20,10 +20,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("next/link", async () => import("@/test/stubs/next-link"));
 vi.mock("@/components/admin/article-visibility-form", async () =>
-  import("@/test/stubs/article-visibility-form"),
+  import("@/test/stubs/components"),
 );
 vi.mock("@/components/admin/site-settings-form", async () =>
-  import("@/test/stubs/site-settings-form"),
+  import("@/test/stubs/components"),
 );
 vi.mock("@/lib/auth/session", () => ({
   requireAdmin: vi.fn(async () => mocks.admin),

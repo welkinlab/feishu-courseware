@@ -43,7 +43,7 @@ vi.mock("@/lib/content/feishu-articles", () => ({
 vi.mock("@/lib/feishu/server", () => ({
   createFeishuConfig: mocks.createConfig,
 }));
-vi.mock("@/lib/site-origin", () => ({
+vi.mock("@/lib/site", () => ({
   isTrustedSiteOrigin: vi.fn(() => mocks.trusted),
 }));
 

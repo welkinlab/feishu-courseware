@@ -64,6 +64,12 @@ async function submitDemoCode(page, code) {
 }
 
 async function logout(page) {
+  const hasUserMenu = await page.evaluate(() =>
+    Boolean(document.querySelector('button[aria-label="个人中心"]')),
+  );
+  if (hasUserMenu) {
+    await page.click("loc=role:button[name='个人中心']");
+  }
   await page.click("loc=role:button[name='退出']");
   await waitForPath(page, "/");
 }
@@ -170,7 +176,7 @@ try {
   await waitForText(page, "会员课程");
   assert(await bodyIncludes(page, "登录后阅读"), "切换为会员后匿名访客仍可直接阅读");
 
-  console.log("[e2e] 移动端目录按需加载");
+  console.log("[e2e] 移动端底部目录面板");
   await page.cdp("Emulation.setDeviceMetricsOverride", {
     width: 390,
     height: 844,
@@ -178,13 +184,13 @@ try {
     mobile: true,
   });
   await page.goto(`${BASE_URL}/`);
-  await page.click("loc=role:button[name='打开课程目录']");
+  await page.click("loc=role:button[name='目录']");
   await page.waitForSelector("[role='dialog']");
   const menuLoaded = await page.evaluate(() =>
     Boolean(document.querySelector('[aria-label="课程文章列表"]')),
   );
   assert(menuLoaded, "移动端目录面板没有加载");
-  await page.click("loc=role:button[name='关闭课程目录']");
+  await page.click("loc=role:button[name='关闭导航面板']");
   await page.waitForFunction(() => !document.querySelector("[role='dialog']"));
 
   console.log("[e2e] PASS");

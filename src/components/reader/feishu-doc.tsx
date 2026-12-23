@@ -90,11 +90,22 @@ function loadSdk() {
 
 const HEIGHT_STORAGE_PREFIX = "courseware:doc-height:";
 const MIN_DOC_HEIGHT = 500;
+const JUMP_TOP_OFFSET = 84;
+const SCROLL_SPY_READING_OFFSET = 132;
+const JUMP_LOCK_MS = 550;
+
+function heightStorageKey(articleSlug: string) {
+  const bucket = typeof window !== "undefined" && window.innerWidth < 768 ? "m" : "d";
+  return `${HEIGHT_STORAGE_PREFIX}${bucket}:${articleSlug}`;
+}
 
 function readStoredHeight(articleSlug: string) {
   if (typeof window === "undefined") return null;
   try {
-    const value = Number(window.sessionStorage.getItem(`${HEIGHT_STORAGE_PREFIX}${articleSlug}`));
+    const value = Number(
+      window.sessionStorage.getItem(heightStorageKey(articleSlug)) ??
+        window.sessionStorage.getItem(`${HEIGHT_STORAGE_PREFIX}${articleSlug}`),
+    );
     return Number.isFinite(value) && value >= MIN_DOC_HEIGHT ? value : null;
   } catch {
     return null;
@@ -103,7 +114,7 @@ function readStoredHeight(articleSlug: string) {
 
 function storeHeight(articleSlug: string, height: number) {
   try {
-    window.sessionStorage.setItem(`${HEIGHT_STORAGE_PREFIX}${articleSlug}`, String(height));
+    window.sessionStorage.setItem(heightStorageKey(articleSlug), String(height));
   } catch {
     // sessionStorage 不可用时不影响文档渲染
   }
@@ -139,10 +150,12 @@ function errorMessage(error: unknown) {
 export function FeishuDoc({
   articleSlug,
   onDirectoryChange,
+  onActiveAnchorChange,
   onReady,
 }: {
   articleSlug: string;
   onDirectoryChange?: (entries: DirectoryEntry[]) => void;
+  onActiveAnchorChange?: (anchor: string | null) => void;
   onReady?: (controls: DocControls) => void;
 }) {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -156,10 +169,19 @@ export function FeishuDoc({
     let cancelled = false;
     let component: DocComponentInstance | null = null;
     let loadingTimer: number | undefined;
+    let heightRefreshTimer: number | undefined;
+    let scrollFrame = 0;
+    let scrollCleanup: (() => void) | undefined;
+    let triggerDirectoryLoad: (() => void) | undefined;
 
     const clearLoadingTimer = () => {
       if (loadingTimer) window.clearTimeout(loadingTimer);
       loadingTimer = undefined;
+    };
+
+    const clearHeightRefreshTimer = () => {
+      if (heightRefreshTimer) window.clearTimeout(heightRefreshTimer);
+      heightRefreshTimer = undefined;
     };
 
     async function mountDocument() {
@@ -228,7 +250,7 @@ export function FeishuDoc({
               like: { disable: true },
               footer: { enable: false },
               fullscreen: { enable: false },
-              directory: { disable: false, pin: true },
+              directory: { disable: true },
             },
           },
           size: { width: "100%", height: 500, minHeight: 500 },
@@ -238,6 +260,7 @@ export function FeishuDoc({
             clearLoadingTimer();
             setStatus("ready");
             setMessage("文档已加载");
+            triggerDirectoryLoad?.();
           },
           onMountTimeout: () => {
             if (cancelled) return;
@@ -264,7 +287,81 @@ export function FeishuDoc({
 
         const instance = component;
         const mount = mountRef.current;
-        const scroller = mount.closest<HTMLElement>("[data-reader-scroll]");
+
+        let latestEntries: DirectoryEntry[] = [];
+        let anchorPositions: Array<{ anchor: string; top: number }> = [];
+        let lastActiveAnchor: string | null = null;
+        let jumpLockUntil = 0;
+        let refreshSeq = 0;
+
+        const syncActiveAnchor = () => {
+          if (cancelled || anchorPositions.length === 0) return;
+          if (Date.now() < jumpLockUntil) return;
+
+          const readingTop = -mount.getBoundingClientRect().top + SCROLL_SPY_READING_OFFSET;
+
+          let nextActive = anchorPositions[0]?.anchor ?? null;
+          for (const item of anchorPositions) {
+            if (item.top <= readingTop) {
+              nextActive = item.anchor;
+            } else {
+              break;
+            }
+          }
+
+          if (nextActive !== lastActiveAnchor) {
+            lastActiveAnchor = nextActive;
+            onActiveAnchorChange?.(nextActive);
+          }
+        };
+
+        const scheduleActiveSync = () => {
+          if (scrollFrame || cancelled) return;
+          scrollFrame = window.requestAnimationFrame(() => {
+            scrollFrame = 0;
+            syncActiveAnchor();
+          });
+        };
+
+        const refreshAnchorPositions = async () => {
+          const seq = ++refreshSeq;
+          const anchors = latestEntries
+            .map((entry) => entry.anchor)
+            .filter((anchor): anchor is string => Boolean(anchor));
+
+          if (anchors.length === 0) {
+            anchorPositions = [];
+            return;
+          }
+
+          const results = await Promise.all(
+            anchors.map(async (anchor) => {
+              try {
+                const res = await instance.invoke("GET_ANCHOR_TOP", anchor);
+                const top = Number(res.data);
+                if (res.code === 0 && Number.isFinite(top) && top >= 0) {
+                  return { anchor, top };
+                }
+              } catch {
+                // 单个锚点读取失败时跳过
+              }
+              return null;
+            }),
+          );
+
+          if (cancelled || seq !== refreshSeq) return;
+          anchorPositions = results
+            .filter((item): item is { anchor: string; top: number } => item !== null)
+            .sort((a, b) => a.top - b.top);
+          syncActiveAnchor();
+        };
+
+        window.addEventListener("scroll", scheduleActiveSync, { passive: true });
+        window.addEventListener("resize", scheduleActiveSync, { passive: true });
+        scrollCleanup = () => {
+          window.removeEventListener("scroll", scheduleActiveSync);
+          window.removeEventListener("resize", scheduleActiveSync);
+        };
 
         instance.register("DOCUMENT_HEIGHT", (payload) => {
           if (cancelled) return;
@@ -279,26 +376,54 @@ export function FeishuDoc({
           mount.style.height = `${value}px`;
           setReservedHeight(value);
           storeHeight(articleSlug, value);
-        });
 
-        let directoryUiHidden = false;
-        instance.register("DIRECTORY_CHANGE", (payload) => {
-          if (cancelled || !Array.isArray(payload)) return;
-          onDirectoryChange?.(payload as DirectoryEntry[]);
-          if (!directoryUiHidden) {
-            directoryUiHidden = true;
-            instance.setFeatureConfig?.({ extensions: { directory: { disable: true } } });
+          if (latestEntries.length > 0) {
+            clearHeightRefreshTimer();
+            heightRefreshTimer = window.setTimeout(() => {
+              void refreshAnchorPositions();
+            }, 220);
           }
         });
 
+        const applyDirectory = (entries: DirectoryEntry[]) => {
+          if (cancelled) return;
+          latestEntries = entries;
+          onDirectoryChange?.(latestEntries);
+          void refreshAnchorPositions();
+        };
+
+        instance.register("DIRECTORY_CHANGE", (payload) => {
+          if (cancelled || !Array.isArray(payload)) return;
+          applyDirectory(payload as DirectoryEntry[]);
+        });
+
+        const loadDirectoryData = async () => {
+          try {
+            const res = await instance.invoke("GET_DIRECTORY_DATA");
+            if (!cancelled && res.code === 0 && Array.isArray(res.data) && res.data.length > 0) {
+              applyDirectory(res.data as DirectoryEntry[]);
+            }
+          } catch {
+            // 部分文档不支持或无目录时静默忽略
+          }
+        };
+
+        triggerDirectoryLoad = () => {
+          void loadDirectoryData();
+        };
+        void loadDirectoryData();
+
         const jumpToAnchor = (anchor: string) => {
+          jumpLockUntil = Date.now() + JUMP_LOCK_MS;
+          lastActiveAnchor = anchor;
+          onActiveAnchorChange?.(anchor);
           void (async () => {
             try {
               const result = await instance.invoke("GET_ANCHOR_TOP", anchor);
               const anchorTop = Number(result.data);
-              if (result.code !== 0 || !Number.isFinite(anchorTop) || anchorTop < 0 || !scroller) return;
-              const mountTop = mount.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
-              scroller.scrollTo({ top: Math.max(0, mountTop + anchorTop - 8), behavior: "smooth" });
+              if (result.code !== 0 || !Number.isFinite(anchorTop) || anchorTop < 0) return;
+              const mountTop = mount.getBoundingClientRect().top + window.scrollY;
+              window.scrollTo({ top: Math.max(0, mountTop + anchorTop - JUMP_TOP_OFFSET), behavior: "smooth" });
             } catch {
               // 锚点不可用时保持当前位置
             }
@@ -318,9 +443,12 @@ export function FeishuDoc({
     return () => {
       cancelled = true;
       clearLoadingTimer();
+      clearHeightRefreshTimer();
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+      scrollCleanup?.();
       component?.destroy();
     };
-  }, [articleSlug, onDirectoryChange, onReady]);
+  }, [articleSlug, onActiveAnchorChange, onDirectoryChange, onReady]);
 
   return (
     <div className="relative w-full overflow-hidden bg-white">

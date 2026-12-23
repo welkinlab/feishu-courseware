@@ -49,13 +49,12 @@
 │       ├── content/                # 知识库同步、可见性、站点设置与本地示例兜底
 │       ├── db/                     # Prisma Client 单例、数据模型与用户查询
 │       ├── feishu/                 # 飞书 SDK 路径与服务端 Token/Ticket/签名
-│       ├── site.ts                 # 站点默认配置与徽标工具
-│       ├── site-origin.ts          # 固定站点源校验
+│       ├── site.ts                 # 站点默认配置、徽标工具与固定站点源校验
 │       └── utils.ts
 ├── prisma/schema.prisma            # SQLite 数据模型
 ├── public/vendor/                  # 本地化飞书云文档组件 SDK
 ├── scripts/                        # 管理员/演示用户初始化脚本与 E2E 执行器
-└── test/                           # 单元测试、集成测试与浏览器 E2E
+└── test/                           # 单元测试、集成测试、测试桩 (stubs/) 与浏览器 E2E
 ```
 
 ## 快速开始

@@ -47,4 +47,33 @@ describe("DocsToc", () => {
     await user.click(button);
     expect(onJump).not.toHaveBeenCalled();
   });
+
+  it("支持外部传入 activeAnchor 实时同步高亮状态", () => {
+    const { rerender } = render(
+      <DocsToc
+        headings={[
+          { anchor: "intro", text: "课程介绍", indentLevel: 1 },
+          { anchor: "setup", text: "环境准备", indentLevel: 2 },
+        ]}
+        activeAnchor="intro"
+        onJump={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "课程介绍" })).toHaveAttribute("aria-current", "location");
+    expect(screen.getByRole("button", { name: "环境准备" })).not.toHaveAttribute("aria-current");
+
+    rerender(
+      <DocsToc
+        headings={[
+          { anchor: "intro", text: "课程介绍", indentLevel: 1 },
+          { anchor: "setup", text: "环境准备", indentLevel: 2 },
+        ]}
+        activeAnchor="setup"
+        onJump={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "环境准备" })).toHaveAttribute("aria-current", "location");
+  });
 });

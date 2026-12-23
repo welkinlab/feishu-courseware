@@ -20,7 +20,7 @@ export interface SessionUser {
   role: UserRole;
 }
 
-export function toMillis(value: bigint | null): number | null {
+function toMillis(value: bigint | null): number | null {
   return value === null ? null : Number(value);
 }
 

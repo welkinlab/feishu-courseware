@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/components/admin/whitelist-forms", async () =>
-  import("@/test/stubs/whitelist-forms"),
+  import("@/test/stubs/components"),
 );
 vi.mock("@/lib/auth/session", () => ({
   requireAdmin: vi.fn(async () => ({

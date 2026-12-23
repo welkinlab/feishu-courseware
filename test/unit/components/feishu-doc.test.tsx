@@ -23,7 +23,9 @@ class FakeDoc {
   start = vi.fn(async () => {});
   destroy = vi.fn();
   register = vi.fn();
-  invoke = vi.fn(async () => ({ code: 0, data: 100 }));
+  invoke = vi.fn<
+    (method: string, anchor?: unknown) => Promise<{ code: number; data: number }>
+  >(async () => ({ code: 0, data: 100 }));
   setFeatureConfig = vi.fn();
 
   constructor(options: FakeOptions) {
@@ -60,7 +62,7 @@ beforeAll(() => {
     value: ResizeObserverStub,
     configurable: true,
   });
-  HTMLElement.prototype.scrollTo = vi.fn();
+  window.scrollTo = vi.fn();
 });
 
 beforeEach(() => {
@@ -127,11 +129,25 @@ describe("FeishuDoc", () => {
     )?.[1] as (payload: unknown) => void;
     const entries: DirectoryEntry[] = [
       { anchor: "intro", text: "介绍", indentLevel: 1 },
+      { anchor: "setup", text: "环境准备", indentLevel: 2 },
     ];
+    sdk.instance?.invoke.mockImplementation(async (method: string, anchor: unknown) => {
+      if (method === "GET_DIRECTORY_DATA") {
+        return { code: 0, data: entries as unknown as number };
+      }
+      return {
+        code: 0,
+        data: anchor === "setup" ? 600 : 100,
+      };
+    });
     directoryCallback(entries);
     expect(onDirectoryChange).toHaveBeenCalledWith(entries);
-    expect(sdk.instance?.setFeatureConfig).toHaveBeenCalledWith({
-      extensions: { directory: { disable: true } },
+    expect(sdk.options).toMatchObject({
+      config: {
+        extensions: {
+          directory: { disable: true },
+        },
+      },
     });
 
     controls.jumpToAnchor("intro");
@@ -139,8 +155,8 @@ describe("FeishuDoc", () => {
       expect(sdk.instance?.invoke).toHaveBeenCalledWith("GET_ANCHOR_TOP", "intro"),
     );
     await waitFor(() =>
-      expect(HTMLElement.prototype.scrollTo).toHaveBeenCalledWith({
-        top: 92,
+      expect(window.scrollTo).toHaveBeenCalledWith({
+        top: 16,
         behavior: "smooth",
       }),
     );
@@ -198,5 +214,44 @@ describe("FeishuDoc", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "文档组件加载超时，请刷新重试。",
     );
+  });
+
+  it("页面滚动时根据飞书锚点位置实时同步当前章节高亮", async () => {
+    fetchMock.mockResolvedValue(configResponse());
+    const onActiveAnchorChange = vi.fn();
+    let scrollY = 0;
+
+    render(<FeishuDoc articleSlug="article-1" onActiveAnchorChange={onActiveAnchorChange} />);
+
+    await waitFor(() => expect(sdk.instance?.start).toHaveBeenCalled());
+
+    const mount = screen.getByLabelText("文档内容");
+    vi.spyOn(mount, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, -scrollY, 800, 1800),
+    );
+
+    sdk.instance?.invoke.mockImplementation(async (_method: string, anchor: unknown) => ({
+      code: 0,
+      data: anchor === "sec-2" ? 500 : anchor === "sec-3" ? 1100 : 80,
+    }));
+
+    const directoryCallback = sdk.instance?.register.mock.calls.find(
+      ([event]) => event === "DIRECTORY_CHANGE",
+    )?.[1] as (payload: unknown) => void;
+    directoryCallback([
+      { anchor: "sec-1", text: "第一章", indentLevel: 1 },
+      { anchor: "sec-2", text: "第二章", indentLevel: 1 },
+      { anchor: "sec-3", text: "第三章", indentLevel: 1 },
+    ]);
+
+    await waitFor(() => expect(onActiveAnchorChange).toHaveBeenCalledWith("sec-1"));
+
+    scrollY = 520;
+    window.dispatchEvent(new Event("scroll"));
+    await waitFor(() => expect(onActiveAnchorChange).toHaveBeenCalledWith("sec-2"));
+
+    scrollY = 1080;
+    window.dispatchEvent(new Event("scroll"));
+    await waitFor(() => expect(onActiveAnchorChange).toHaveBeenCalledWith("sec-3"));
   });
 });
