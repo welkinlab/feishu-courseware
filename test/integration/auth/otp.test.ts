@@ -24,12 +24,24 @@ vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => cookieStore),
 }));
 
-const { sendOtpSmsMock } = vi.hoisted(() => ({
-  sendOtpSmsMock: vi.fn(),
-}));
+const { sendOtpSmsMock, SmsDeliveryErrorMock } = vi.hoisted(() => {
+  class SmsDeliveryErrorMock extends Error {
+    readonly code?: string;
+    readonly requestId?: string;
+
+    constructor(message: string, details: { code?: string; requestId?: string } = {}) {
+      super(message);
+      this.name = "SmsDeliveryError";
+      this.code = details.code;
+      this.requestId = details.requestId;
+    }
+  }
+  return { sendOtpSmsMock: vi.fn(), SmsDeliveryErrorMock };
+});
 
 vi.mock("@/lib/auth/sms", () => ({
   sendOtpSms: sendOtpSmsMock,
+  SmsDeliveryError: SmsDeliveryErrorMock,
 }));
 
 import { requestOtp, verifyOtp } from "@/lib/auth/otp";
@@ -105,6 +117,7 @@ describe("requestOtp", () => {
     expect(sendOtpSmsMock).toHaveBeenCalledWith(
       "13900139000",
       expect.stringMatching(/^\d{6}$/),
+      { validMinutes: 5 },
     );
     await expect(prisma.otpChallenge.count()).resolves.toBe(1);
   });
@@ -143,6 +156,32 @@ describe("requestOtp", () => {
     expect(sendOtpSmsMock).toHaveBeenCalledOnce();
     expect(JSON.stringify(errorLog.mock.calls)).not.toContain("provider unavailable");
     await expect(prisma.otpChallenge.count()).resolves.toBe(1);
+  });
+
+  it("短信平台返回结构化错误时记录错误码与请求 ID，但不泄露手机号、验证码或密钥", async () => {
+    await createTestUser({ phone: "13900139000" });
+    vi.stubEnv("DEMO_OTP", "false");
+    vi.stubEnv("ALIBABA_CLOUD_ACCESS_KEY_SECRET", "super-secret-access-key");
+    sendOtpSmsMock.mockRejectedValue(
+      new SmsDeliveryErrorMock("isv.SMS_TEMPLATE_ILLEGAL", {
+        code: "isv.SMS_TEMPLATE_ILLEGAL",
+        requestId: "request-abc",
+      }),
+    );
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await requestOtp("139 0013 9000", null);
+
+    expect(result).toEqual({ ok: false, message: "验证码发送失败，请稍后重试" });
+    const logged = JSON.stringify(errorLog.mock.calls);
+    expect(logged).toContain("SmsDeliveryError");
+    expect(logged).toContain("isv.SMS_TEMPLATE_ILLEGAL");
+    expect(logged).toContain("request-abc");
+    expect(logged).not.toContain("13900139000");
+    expect(logged).not.toContain("super-secret-access-key");
+    const sentCode = sendOtpSmsMock.mock.calls[0]?.[1] as string;
+    expect(sentCode).toMatch(/^\d{6}$/);
+    expect(logged).not.toContain(sentCode);
   });
 });
 

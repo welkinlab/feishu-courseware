@@ -7,7 +7,7 @@ import { consumeRateLimit } from "@/lib/auth/rate-limit";
 import { createSession } from "@/lib/auth/session";
 import { recordAuditLog } from "@/lib/db/audit-logs";
 import { findActiveUserByPhone, markUserLogin } from "@/lib/db/users";
-import { sendOtpSms } from "@/lib/auth/sms";
+import { SmsDeliveryError, sendOtpSms } from "@/lib/auth/sms";
 
 const CODE_TTL_MS = 5 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -112,13 +112,19 @@ export async function requestOtp(rawPhone: string, ip: string | null): Promise<R
   }
 
   try {
-    await sendOtpSms(phone, code);
+    await sendOtpSms(phone, code, {
+      validMinutes: Math.round(CODE_TTL_MS / 60_000),
+    });
     return { ok: true, message: "验证码已发送" };
   } catch (error) {
-    console.error(
-      "[otp] 验证码短信发送失败",
-      error instanceof Error ? error.name : "UnknownError",
-    );
+    const details: { name: string; code?: string; requestId?: string } = {
+      name: error instanceof Error ? error.name : "UnknownError",
+    };
+    if (error instanceof SmsDeliveryError) {
+      details.code = error.code;
+      details.requestId = error.requestId;
+    }
+    console.error("[otp] 验证码短信发送失败", details);
     return { ok: false, message: "验证码发送失败，请稍后重试" };
   }
 }

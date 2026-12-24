@@ -124,6 +124,8 @@ DEMO_OTP=true                     # 仅本地开发演示可开启，生产环�
 OTP_PEPPER=replace-with-random-secret
 
 # 阿里云短信（DEMO_OTP=false 或生产环境必填）
+# 提供方：dysms（默认，SendSms）| dypns（号码认证 SendSmsVerifyCode）
+ALIBABA_CLOUD_SMS_PROVIDER=dysms
 ALIBABA_CLOUD_ACCESS_KEY_ID=
 ALIBABA_CLOUD_ACCESS_KEY_SECRET=
 ALIBABA_CLOUD_SMS_SIGN_NAME=
@@ -163,8 +165,9 @@ pnpm dev
 
 ## 阿里云短信配置
 
-- 推荐使用仅授予 `dysms:SendSms` 最小权限的 RAM 子账号 AccessKey。
-- 短信签名与模板需审核通过，模板变量名固定为 `code`（例如：`您的验证码为 ${code}，5 分钟内有效。`）。
+- `ALIBABA_CLOUD_SMS_PROVIDER` 默认为 `dysms`（传统短信 `SendSms`）；设为 `dypns` 时改用号码认证服务 `SendSmsVerifyCode`（`dypnsapi.aliyuncs.com`），单号通过 `PhoneNumber` 发送，模板参数为 `{"code":"...","min":"5"}`，其中 `min` 为验证码有效分钟数（默认 5，与 OTP 有效期一致）。
+- 推荐使用仅授予所需发送权限的 RAM 子账号 AccessKey：`dysms` 使用 `dysms:SendSms`，`dypns` 使用 `dypns:SendSmsVerifyCode`。
+- 短信签名与模板需审核通过，模板变量名必须包含 `code`（`dypns` 还需包含 `min`，例如：`您的验证码为 ${code}，${min} 分钟内有效。`）。
 - 请求连接与读取超时均为 5 秒；发送失败时向前端返回通用错误，不降级或暴露验证码。
 - 非白名单手机号在真实发送模式下不会创建验证码 challenge，也不会触发短信发送扣费。
 
