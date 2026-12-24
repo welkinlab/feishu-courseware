@@ -21,9 +21,9 @@
       <sub><b>试看门禁与 6 格验证码登录</b></sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/admin-panel.png" alt="管理后台：动态站名、逐篇权限与白名单" />
+      <img src="docs/screenshots/admin-panel.png" alt="Lumno 管理后台：概览、会员有效期、RBAC 与操作日志" />
       <br />
-      <sub><b>管理后台：动态站名、逐篇权限与白名单</b></sub>
+      <sub><b>Lumno 管理后台：概览、会员有效期、RBAC 与操作日志</b></sub>
     </td>
   </tr>
 </table>
