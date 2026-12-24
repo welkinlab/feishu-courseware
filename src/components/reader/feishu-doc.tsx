@@ -23,7 +23,7 @@ export interface DocControls {
   jumpToAnchor: (anchor: string) => void;
 }
 
-interface FeishuConfig {
+export interface FeishuConfig {
   appId: string;
   timestamp: number;
   nonceStr: string;
@@ -93,6 +93,7 @@ const MIN_DOC_HEIGHT = 500;
 const JUMP_TOP_OFFSET = 84;
 const SCROLL_SPY_READING_OFFSET = 132;
 const JUMP_LOCK_MS = 550;
+const HEIGHT_ANCHOR_REFRESH_DEBOUNCE_MS = 350;
 
 function heightStorageKey(articleSlug: string) {
   const bucket = typeof window !== "undefined" && window.innerWidth < 768 ? "m" : "d";
@@ -149,11 +150,13 @@ function errorMessage(error: unknown) {
 
 export function FeishuDoc({
   articleSlug,
+  initialConfig,
   onDirectoryChange,
   onActiveAnchorChange,
   onReady,
 }: {
   articleSlug: string;
+  initialConfig?: FeishuConfig;
   onDirectoryChange?: (entries: DirectoryEntry[]) => void;
   onActiveAnchorChange?: (anchor: string | null) => void;
   onReady?: (controls: DocControls) => void;
@@ -164,6 +167,7 @@ export function FeishuDoc({
   const [reservedHeight, setReservedHeight] = useState<number | null>(() =>
     readStoredHeight(articleSlug),
   );
+  const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -184,10 +188,38 @@ export function FeishuDoc({
       heightRefreshTimer = undefined;
     };
 
+    const teardownInstance = () => {
+      clearHeightRefreshTimer();
+      if (scrollFrame) {
+        window.cancelAnimationFrame(scrollFrame);
+        scrollFrame = 0;
+      }
+      scrollCleanup?.();
+      scrollCleanup = undefined;
+      component?.destroy();
+      component = null;
+      triggerDirectoryLoad = undefined;
+    };
+
+    async function fetchConfig() {
+      const pageUrl = `${window.location.origin}${window.location.pathname}`;
+      return fetch(
+        `/api/feishu/config?article=${encodeURIComponent(articleSlug)}&url=${encodeURIComponent(pageUrl)}`,
+        { cache: "no-store" },
+      ).then(async (response) => {
+        const config = (await response.json()) as FeishuConfig & { error?: string; detail?: string };
+        if (!response.ok) {
+          throw new Error(config.detail || config.error || `鉴权接口失败：${response.status}`);
+        }
+        return config;
+      });
+    }
+
     async function mountDocument() {
       try {
         setStatus("loading");
         setMessage("正在加载文档内容…");
+        clearLoadingTimer();
         loadingTimer = window.setTimeout(() => {
           if (cancelled) return;
           setStatus("error");
@@ -195,21 +227,19 @@ export function FeishuDoc({
         }, 30000);
 
         const pageUrl = `${window.location.origin}${window.location.pathname}`;
-        const configPromise = fetch(
-          `/api/feishu/config?article=${encodeURIComponent(articleSlug)}&url=${encodeURIComponent(pageUrl)}`,
-          { cache: "no-store" },
-        ).then(async (response) => {
-          const config = (await response.json()) as FeishuConfig & { error?: string; detail?: string };
-          if (!response.ok) {
-            throw new Error(config.detail || config.error || `鉴权接口失败：${response.status}`);
-          }
-          return config;
-        });
+        const useInitialConfig =
+          retryNonce === 0 &&
+          Boolean(initialConfig) &&
+          initialConfig?.url === pageUrl;
+        const configPromise =
+          useInitialConfig && initialConfig
+            ? Promise.resolve(initialConfig)
+            : fetchConfig();
 
         const [config] = await Promise.all([configPromise, loadSdk()]);
         if (cancelled || !mountRef.current || !window.DocComponentSdk) return;
 
-        component = new window.DocComponentSdk({
+        const created: DocComponentInstance = new window.DocComponentSdk({
           src: config.docUrl,
           mount: mountRef.current,
           auth: {
@@ -256,36 +286,37 @@ export function FeishuDoc({
           size: { width: "100%", height: 500, minHeight: 500 },
           theme: "light",
           onMountSuccess: () => {
-            if (cancelled) return;
+            if (cancelled || component !== created) return;
             clearLoadingTimer();
             setStatus("ready");
             setMessage("文档已加载");
             triggerDirectoryLoad?.();
           },
           onMountTimeout: () => {
-            if (cancelled) return;
+            if (cancelled || component !== created) return;
             clearLoadingTimer();
             setStatus("error");
             setMessage("文档组件加载超时，请刷新重试。");
           },
           onError: (error) => {
-            if (cancelled) return;
+            if (cancelled || component !== created) return;
             clearLoadingTimer();
             setStatus("error");
             setMessage(componentErrorMessage(error));
           },
           onAuthError: () => {
-            if (cancelled) return;
+            if (cancelled || component !== created) return;
             clearLoadingTimer();
             setStatus("error");
             setMessage("内容鉴权失败，请刷新页面重新鉴权。");
           },
         });
+        component = created;
 
-        await component.start();
-        if (cancelled || !mountRef.current) return;
+        await created.start();
+        if (cancelled || !mountRef.current || component !== created) return;
 
-        const instance = component;
+        const instance = created;
         const mount = mountRef.current;
 
         let latestEntries: DirectoryEntry[] = [];
@@ -293,6 +324,7 @@ export function FeishuDoc({
         let lastActiveAnchor: string | null = null;
         let jumpLockUntil = 0;
         let refreshSeq = 0;
+        let lastAnchorSignature: string | null = null;
 
         const syncActiveAnchor = () => {
           if (cancelled || anchorPositions.length === 0) return;
@@ -349,7 +381,7 @@ export function FeishuDoc({
             }),
           );
 
-          if (cancelled || seq !== refreshSeq) return;
+          if (cancelled || component !== instance || seq !== refreshSeq) return;
           anchorPositions = results
             .filter((item): item is { anchor: string; top: number } => item !== null)
             .sort((a, b) => a.top - b.top);
@@ -381,12 +413,17 @@ export function FeishuDoc({
             clearHeightRefreshTimer();
             heightRefreshTimer = window.setTimeout(() => {
               void refreshAnchorPositions();
-            }, 220);
+            }, HEIGHT_ANCHOR_REFRESH_DEBOUNCE_MS);
           }
         });
 
         const applyDirectory = (entries: DirectoryEntry[]) => {
           if (cancelled) return;
+          const signature = entries
+            .map((entry) => entry.anchor ?? "")
+            .join("\u0001");
+          if (signature === lastAnchorSignature) return;
+          lastAnchorSignature = signature;
           latestEntries = entries;
           onDirectoryChange?.(latestEntries);
           void refreshAnchorPositions();
@@ -411,7 +448,6 @@ export function FeishuDoc({
         triggerDirectoryLoad = () => {
           void loadDirectoryData();
         };
-        void loadDirectoryData();
 
         const jumpToAnchor = (anchor: string) => {
           jumpLockUntil = Date.now() + JUMP_LOCK_MS;
@@ -443,12 +479,9 @@ export function FeishuDoc({
     return () => {
       cancelled = true;
       clearLoadingTimer();
-      clearHeightRefreshTimer();
-      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
-      scrollCleanup?.();
-      component?.destroy();
+      teardownInstance();
     };
-  }, [articleSlug, onActiveAnchorChange, onDirectoryChange, onReady]);
+  }, [articleSlug, initialConfig, retryNonce, onActiveAnchorChange, onDirectoryChange, onReady]);
 
   return (
     <div className="relative w-full overflow-hidden bg-white">
@@ -499,7 +532,7 @@ export function FeishuDoc({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => window.location.reload()}
+                onClick={() => setRetryNonce((value) => value + 1)}
                 className="mt-1 h-9 rounded-lg bg-white px-4 text-xs"
               >
                 重新加载

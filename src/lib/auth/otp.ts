@@ -56,7 +56,12 @@ export async function requestOtp(rawPhone: string, ip: string | null): Promise<R
     return { ok: false, message: "请输入有效的手机号" };
   }
 
-  await cleanupAuthData();
+  void cleanupAuthData().catch((error) => {
+    console.warn(
+      "[otp] 清理过期认证数据失败",
+      error instanceof Error ? error.message : String(error),
+    );
+  });
 
   const limits: [string, number, number][] = [
     [`otp-send:phone:${phone}:60s`, 1, 60_000],

@@ -9,9 +9,20 @@ import {
 
 const SITE_NAME_KEY = "site_name";
 const SITE_SUBTITLE_KEY = "site_subtitle";
+const SETTINGS_CACHE_TTL_MS = 60_000;
 
-/** 读取站点名称与副标题；未配置时回退默认值。 */
-export async function loadSiteSettings(): Promise<SiteSettings> {
+let settingsCache: { value: SiteSettings; expiresAt: number } | null = null;
+let settingsInflight: Promise<SiteSettings> | null = null;
+let settingsVersion = 0;
+
+/** 仅供测试清空进程内站点设置缓存。 */
+export function resetSiteSettingsCacheForTests() {
+  settingsVersion += 1;
+  settingsCache = null;
+  settingsInflight = null;
+}
+
+async function fetchSiteSettings(): Promise<SiteSettings> {
   try {
     const rows = await prisma.siteSetting.findMany({
       where: { key: { in: [SITE_NAME_KEY, SITE_SUBTITLE_KEY] } },
@@ -32,6 +43,28 @@ export async function loadSiteSettings(): Promise<SiteSettings> {
   } catch {
     return DEFAULT_SITE_SETTINGS;
   }
+}
+
+/** 读取站点名称与副标题；未配置时回退默认值。 */
+export async function loadSiteSettings(): Promise<SiteSettings> {
+  if (settingsCache && settingsCache.expiresAt > Date.now()) {
+    return settingsCache.value;
+  }
+  if (settingsInflight) return settingsInflight;
+
+  const version = settingsVersion;
+  const request = fetchSiteSettings()
+    .then((value) => {
+      if (version === settingsVersion) {
+        settingsCache = { value, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS };
+      }
+      return value;
+    })
+    .finally(() => {
+      if (settingsInflight === request) settingsInflight = null;
+    });
+  settingsInflight = request;
+  return request;
 }
 
 /** 校验并持久化站点名称与副标题。 */
@@ -60,5 +93,9 @@ export async function saveSiteSettings(input: SiteSettings): Promise<SiteSetting
     }),
   ]);
 
-  return { siteName, siteSubtitle };
+  const saved = { siteName, siteSubtitle };
+  settingsVersion += 1;
+  settingsCache = { value: saved, expiresAt: Date.now() + SETTINGS_CACHE_TTL_MS };
+  settingsInflight = null;
+  return saved;
 }

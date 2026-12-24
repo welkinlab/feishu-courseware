@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { FeishuDoc, type DirectoryEntry, type DocControls } from "@/components/reader/feishu-doc";
 
 interface FakeOptions {
@@ -253,5 +253,121 @@ describe("FeishuDoc", () => {
     scrollY = 1080;
     window.dispatchEvent(new Event("scroll"));
     await waitFor(() => expect(onActiveAnchorChange).toHaveBeenCalledWith("sec-3"));
+  });
+
+  it("初始配置 URL 匹配时跳过 /api/feishu/config 请求", async () => {
+    const initialConfig = {
+      appId: "cli-test",
+      timestamp: 1,
+      nonceStr: "nonce",
+      signature: "signature",
+      url: "http://localhost:3000/",
+      jsApiList: ["DocsComponent"],
+      docUrl: "https://example.feishu.cn/docx/initial-token",
+    };
+
+    render(<FeishuDoc articleSlug="article-1" initialConfig={initialConfig} />);
+
+    await waitFor(() => expect(sdk.options).not.toBeNull());
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(sdk.options?.src).toBe(initialConfig.docUrl);
+  });
+
+  it("初始配置 URL 不匹配时回退 /api/feishu/config", async () => {
+    fetchMock.mockResolvedValue(configResponse());
+    const initialConfig = {
+      appId: "cli-test",
+      timestamp: 1,
+      nonceStr: "nonce",
+      signature: "signature",
+      url: "http://localhost:3000/other",
+      jsApiList: ["DocsComponent"],
+      docUrl: "https://example.feishu.cn/docx/initial-token",
+    };
+
+    render(<FeishuDoc articleSlug="article-1" initialConfig={initialConfig} />);
+
+    await waitFor(() => expect(sdk.options).not.toBeNull());
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sdk.options?.src).toBe("https://example.feishu.cn/docx/token");
+  });
+
+  it("初始配置鉴权失败后点击重新加载会重新拉取配置", async () => {
+    fetchMock.mockResolvedValue(configResponse());
+    const initialConfig = {
+      appId: "cli-test",
+      timestamp: 1,
+      nonceStr: "nonce",
+      signature: "signature",
+      url: "http://localhost:3000/",
+      jsApiList: ["DocsComponent"],
+      docUrl: "https://example.feishu.cn/docx/initial-token",
+    };
+
+    render(<FeishuDoc articleSlug="article-1" initialConfig={initialConfig} />);
+    await waitFor(() => expect(sdk.options).not.toBeNull());
+    const firstInstance = sdk.instance;
+
+    sdk.options?.onAuthError?.(new Error("auth"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "内容鉴权失败，请刷新页面重新鉴权。",
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(firstInstance?.destroy).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "重新加载" }));
+
+    await waitFor(() => expect(firstInstance?.destroy).toHaveBeenCalled());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(sdk.instance).not.toBe(firstInstance));
+    expect(sdk.options?.src).toBe("https://example.feishu.cn/docx/token");
+  });
+
+  it("挂载成功后才拉取目录，相同锚点序列不重复刷新，高度刷新防抖 350ms", async () => {
+    fetchMock.mockResolvedValue(configResponse());
+    const onDirectoryChange = vi.fn();
+
+    render(<FeishuDoc articleSlug="article-1" onDirectoryChange={onDirectoryChange} />);
+    await waitFor(() => expect(sdk.instance?.start).toHaveBeenCalled());
+
+    expect(sdk.instance?.invoke).not.toHaveBeenCalledWith("GET_DIRECTORY_DATA");
+
+    const entries: DirectoryEntry[] = [
+      { anchor: "intro", text: "介绍", indentLevel: 1 },
+      { anchor: "setup", text: "环境准备", indentLevel: 2 },
+    ];
+    sdk.instance?.invoke.mockImplementation(async (method: string, anchor: unknown) => {
+      if (method === "GET_DIRECTORY_DATA") return { code: 0, data: entries as unknown as number };
+      return { code: 0, data: anchor === "setup" ? 600 : 100 };
+    });
+
+    sdk.options?.onMountSuccess?.();
+    await waitFor(() => expect(onDirectoryChange).toHaveBeenCalledTimes(1));
+    expect(sdk.instance?.invoke).toHaveBeenCalledWith("GET_DIRECTORY_DATA");
+
+    const anchorCalls = () =>
+      sdk.instance?.invoke.mock.calls.filter(([method]) => method === "GET_ANCHOR_TOP").length ?? 0;
+    await waitFor(() => expect(anchorCalls()).toBe(2));
+
+    const directoryCallback = sdk.instance?.register.mock.calls.find(
+      ([event]) => event === "DIRECTORY_CHANGE",
+    )?.[1] as (payload: unknown) => void;
+    directoryCallback(entries);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(onDirectoryChange).toHaveBeenCalledTimes(1);
+    expect(anchorCalls()).toBe(2);
+
+    directoryCallback([
+      { anchor: "intro", text: "介绍", indentLevel: 1 },
+      { anchor: "faq", text: "常见问题", indentLevel: 2 },
+    ]);
+    await waitFor(() => expect(onDirectoryChange).toHaveBeenCalledTimes(2));
+
+    const setTimeoutSpy = vi.spyOn(window, "setTimeout");
+    const heightCallback = sdk.instance?.register.mock.calls.find(
+      ([event]) => event === "DOCUMENT_HEIGHT",
+    )?.[1] as (payload: unknown) => void;
+    heightCallback(760);
+    expect(setTimeoutSpy.mock.calls.map((call) => call[1])).toContain(350);
   });
 });

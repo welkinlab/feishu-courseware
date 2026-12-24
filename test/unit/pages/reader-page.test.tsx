@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   user: null as SessionUser | null,
   articles: [] as CourseArticle[],
   visibility: new Map<string, boolean>(),
+  createFeishuConfig: vi.fn(),
   redirect: vi.fn((url: string) => {
     throw new Error(`redirect:${url}`);
   }),
@@ -42,6 +43,9 @@ vi.mock("@/lib/content/site-settings", () => ({
     siteSubtitle: "精品课程",
   })),
 }));
+vi.mock("@/lib/feishu/server", () => ({
+  createFeishuConfig: mocks.createFeishuConfig,
+}));
 
 import ReaderPage from "@/app/page";
 
@@ -66,6 +70,15 @@ beforeEach(() => {
   mocks.articles = [0, 1, 2, 3, 4].map(article);
   mocks.visibility = new Map();
   mocks.redirect.mockClear();
+  mocks.createFeishuConfig.mockReset();
+  mocks.createFeishuConfig.mockResolvedValue({
+    appId: "cli-test",
+    timestamp: 1,
+    nonceStr: "nonce",
+    signature: "signature",
+    url: "http://localhost:3001/",
+    jsApiList: ["DocsComponent"],
+  });
 });
 
 afterEach(cleanup);
@@ -155,5 +168,50 @@ describe("ReaderPage", () => {
     expect(screen.getByTestId("login-modal")).toHaveTextContent(
       "true:/?article=article-0:/?article=article-0",
     );
+  });
+
+  it("可阅读文章在 SSR 生成并传递 initialConfig", async () => {
+    await renderPage({ article: "article-0" });
+
+    expect(mocks.createFeishuConfig).toHaveBeenCalledWith("http://localhost:3001/");
+    expect(screen.getByTestId("doc-reader")).toHaveAttribute(
+      "data-initial-config",
+      "http://localhost:3001/|https://example.feishu.cn/docx/token-0",
+    );
+  });
+
+  it("锁定文章不生成 initialConfig，也不挂载正文组件", async () => {
+    await renderPage({ article: "article-3" });
+
+    expect(mocks.createFeishuConfig).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("doc-reader")).not.toBeInTheDocument();
+    expect(screen.getByText("会员课程")).toBeInTheDocument();
+  });
+
+  it("飞书签名失败时 SSR 仍正常渲染并回退客户端鉴权", async () => {
+    mocks.createFeishuConfig.mockRejectedValueOnce(new Error("feishu unavailable"));
+
+    await renderPage({ article: "article-0" });
+
+    expect(screen.getByTestId("doc-reader")).not.toHaveAttribute("data-initial-config");
+  });
+
+  it("SITE_ORIGIN 未配置时不生成 initialConfig", async () => {
+    vi.stubEnv("SITE_ORIGIN", "  ");
+
+    await renderPage({ article: "article-0" });
+
+    expect(mocks.createFeishuConfig).not.toHaveBeenCalled();
+    expect(screen.getByTestId("doc-reader")).not.toHaveAttribute("data-initial-config");
+  });
+
+  it("配置 FEISHU_DOC_HOST 时输出清理后的 preconnect", async () => {
+    vi.stubEnv("FEISHU_DOC_HOST", "https://Example.Feishu.cn/");
+
+    await renderPage({ article: "article-0" });
+
+    expect(
+      document.querySelector('link[rel="preconnect"][href="https://example.feishu.cn"]'),
+    ).not.toBeNull();
   });
 });

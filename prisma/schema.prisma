@@ -36,6 +36,8 @@ model Session {
   user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId], map: "idx_sessions_user")
+  @@index([userId, lastSeenAt], map: "idx_sessions_user_last_seen")
+  @@index([expiresAt], map: "idx_sessions_expires")
   @@map("sessions")
 }
 
@@ -51,6 +53,7 @@ model OtpChallenge {
   createdAt   BigInt  @map("created_at")
 
   @@index([phone, createdAt], map: "idx_otp_phone_created")
+  @@index([expiresAt], map: "idx_otp_expires")
   @@map("otp_challenges")
 }
 
@@ -61,6 +64,7 @@ model RateLimit {
   count       Int    @default(0)
 
   @@id([bucket, windowStart])
+  @@index([windowStart], map: "idx_rate_limits_window")
   @@map("rate_limits")
 }
 

@@ -4,6 +4,8 @@ import { createHash, randomBytes } from "node:crypto";
 const APP_TOKEN_URL = "https://open.feishu.cn/open-apis/auth/v3/app_access_token/internal";
 const JSAPI_TICKET_URL = "https://open.feishu.cn/open-apis/jssdk/ticket/get";
 const CACHE_SKEW_MS = 60_000;
+const SOFT_REFRESH_WINDOW_MS = 5 * 60 * 1000;
+const FEISHU_REQUEST_TIMEOUT_MS = 10_000;
 
 interface TokenCache {
   value: string;
@@ -41,8 +43,13 @@ function cacheIsFresh(cache: TokenCache | null): cache is TokenCache {
   return Boolean(cache && cache.expiresAt > Date.now() + CACHE_SKEW_MS);
 }
 
-export async function getAppAccessToken() {
-  if (cacheIsFresh(appTokenCache)) return appTokenCache.value;
+function cacheNeedsSoftRefresh(cache: TokenCache | null): cache is TokenCache {
+  if (!cache) return false;
+  const remaining = cache.expiresAt - Date.now();
+  return remaining > CACHE_SKEW_MS && remaining <= SOFT_REFRESH_WINDOW_MS;
+}
+
+function startAppAccessTokenRefresh() {
   if (appTokenInflight) return appTokenInflight;
 
   appTokenInflight = (async () => {
@@ -55,6 +62,7 @@ export async function getAppAccessToken() {
           app_secret: requiredEnv("FEISHU_APP_SECRET"),
         }),
         cache: "no-store",
+        signal: AbortSignal.timeout(FEISHU_REQUEST_TIMEOUT_MS),
       });
       const data = (await response.json()) as AppTokenResponse;
 
@@ -75,10 +83,23 @@ export async function getAppAccessToken() {
   return appTokenInflight;
 }
 
+export async function getAppAccessToken() {
+  if (cacheIsFresh(appTokenCache)) {
+    if (cacheNeedsSoftRefresh(appTokenCache)) {
+      void startAppAccessTokenRefresh().catch(() => {
+        // 后台刷新失败时继续使用当前仍有效的 token
+      });
+    }
+    return appTokenCache.value;
+  }
+  return startAppAccessTokenRefresh();
+}
+
 async function requestJsapiTicket(accessToken: string) {
   const response = await fetch(JSAPI_TICKET_URL, {
     headers: { Authorization: `Bearer ${accessToken}` },
     cache: "no-store",
+    signal: AbortSignal.timeout(FEISHU_REQUEST_TIMEOUT_MS),
   });
   const data = (await response.json()) as JsapiTicketResponse;
 
@@ -92,8 +113,7 @@ async function requestJsapiTicket(accessToken: string) {
   };
 }
 
-async function getAppJsapiTicket() {
-  if (cacheIsFresh(appTicketCache)) return appTicketCache.value;
+function startJsapiTicketRefresh() {
   if (appTicketInflight) return appTicketInflight;
 
   appTicketInflight = (async () => {
@@ -107,6 +127,18 @@ async function getAppJsapiTicket() {
   })();
 
   return appTicketInflight;
+}
+
+async function getAppJsapiTicket() {
+  if (cacheIsFresh(appTicketCache)) {
+    if (cacheNeedsSoftRefresh(appTicketCache)) {
+      void startJsapiTicketRefresh().catch(() => {
+        // 后台刷新失败时继续使用当前仍有效的 ticket
+      });
+    }
+    return appTicketCache.value;
+  }
+  return startJsapiTicketRefresh();
 }
 
 function sign(ticket: string, nonceStr: string, timestamp: number, url: string) {

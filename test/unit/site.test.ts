@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getSiteBadgeChar, isTrustedSiteOrigin } from "@/lib/site";
+import { getSiteBadgeChar, isTrustedSiteOrigin, sanitizeFeishuDocHost } from "@/lib/site";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -42,5 +42,20 @@ describe("isTrustedSiteOrigin", () => {
     expect(() => isTrustedSiteOrigin("https://course.example.com")).toThrow(
       "生产环境必须配置 SITE_ORIGIN",
     );
+  });
+});
+
+describe("sanitizeFeishuDocHost", () => {
+  it("接受合法主机名并规范化为小写", () => {
+    expect(sanitizeFeishuDocHost("your-tenant.feishu.cn")).toBe("your-tenant.feishu.cn");
+    expect(sanitizeFeishuDocHost(" https://Example.Feishu.cn/ ")).toBe("example.feishu.cn");
+  });
+
+  it("拒绝空白、带凭证或非法字符的输入", () => {
+    expect(sanitizeFeishuDocHost(undefined)).toBeUndefined();
+    expect(sanitizeFeishuDocHost("   ")).toBeUndefined();
+    expect(sanitizeFeishuDocHost("user@evil.example")).toBeUndefined();
+    expect(sanitizeFeishuDocHost("bad host")).toBeUndefined();
+    expect(sanitizeFeishuDocHost("evil.example/\" onclick=\"x")).toBeUndefined();
   });
 });

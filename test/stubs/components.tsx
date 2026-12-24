@@ -3,16 +3,26 @@ import type { SiteSettings } from "@/lib/site";
 export function ArticleDocReader({
   articleSlug,
   phone,
+  initialConfig,
 }: {
   articleSlug: string;
   phone?: string;
+  initialConfig?: { url: string; docUrl: string; [key: string]: unknown };
 }) {
-  return <div data-testid="doc-reader">{`${articleSlug}:${phone ?? "anon"}`}</div>;
+  return (
+    <div
+      data-testid="doc-reader"
+      data-initial-config={
+        initialConfig ? `${initialConfig.url}|${initialConfig.docUrl}` : undefined
+      }
+    >{`${articleSlug}:${phone ?? "anon"}`}</div>
+  );
 }
 
 export function ArticleDocReaderLazy(props: {
   articleSlug: string;
   phone?: string;
+  initialConfig?: { url: string; docUrl: string; [key: string]: unknown };
 }) {
   return <ArticleDocReader {...props} />;
 }

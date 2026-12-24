@@ -1,9 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetDatabase } from "@/test/db";
-import { loadSiteSettings, saveSiteSettings } from "@/lib/content/site-settings";
+import {
+  loadSiteSettings,
+  resetSiteSettingsCacheForTests,
+  saveSiteSettings,
+} from "@/lib/content/site-settings";
 import { DEFAULT_SITE_SETTINGS, getSiteBadgeChar } from "@/lib/site";
 
 beforeEach(async () => {
+  resetSiteSettingsCacheForTests();
   await resetDatabase();
 });
 
@@ -43,5 +48,30 @@ describe("site-settings", () => {
     expect(getSiteBadgeChar("予成WorkBuddy实战")).toBe("予");
     expect(getSiteBadgeChar(" feishu course ")).toBe("F");
     expect(getSiteBadgeChar("   ")).toBe("课");
+  });
+
+  it("缓存命中期间复用结果，过期后重新读取数据库", async () => {
+    const base = 1_800_000_000_000;
+    vi.spyOn(Date, "now").mockReturnValue(base);
+
+    await expect(loadSiteSettings()).resolves.toEqual(DEFAULT_SITE_SETTINGS);
+
+    await saveSiteSettings({ siteName: "外部变更", siteSubtitle: "不应立刻命中" });
+    // saveSiteSettings 会立即更新进程内缓存。
+    await expect(loadSiteSettings()).resolves.toEqual({
+      siteName: "外部变更",
+      siteSubtitle: "不应立刻命中",
+    });
+
+    const { prisma } = await import("@/test/db");
+    await prisma.siteSetting.upsert({
+      where: { key: "site_name" },
+      create: { key: "site_name", value: "数据库直写", updatedAt: BigInt(base) },
+      update: { value: "数据库直写", updatedAt: BigInt(base) },
+    });
+    await expect(loadSiteSettings()).resolves.toMatchObject({ siteName: "外部变更" });
+
+    vi.mocked(Date.now).mockReturnValue(base + 61_000);
+    await expect(loadSiteSettings()).resolves.toMatchObject({ siteName: "数据库直写" });
   });
 });

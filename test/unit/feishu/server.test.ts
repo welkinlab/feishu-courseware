@@ -48,6 +48,8 @@ describe("createFeishuConfig", () => {
     expect(ticketRequest?.[1]?.headers).toEqual({
       Authorization: `Bearer ${APP_TOKEN}`,
     });
+    expect(tokenRequest?.[1]?.signal).toBeInstanceOf(AbortSignal);
+    expect(ticketRequest?.[1]?.signal).toBeInstanceOf(AbortSignal);
 
     expect(config).toMatchObject({
       appId: "cli-test",
@@ -129,6 +131,58 @@ describe("createFeishuConfig", () => {
       "缺少环境变量 FEISHU_APP_ID",
     );
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("token 与 ticket 临近过期时先返回缓存并后台静默刷新", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ code: 0, app_access_token: APP_TOKEN, expire: 120 }))
+      .mockResolvedValueOnce(jsonResponse({ code: 0, data: { ticket: "old-ticket", expire_in: 120 } }))
+      .mockResolvedValueOnce(jsonResponse({ code: 0, app_access_token: "new-token", expire: 7200 }))
+      .mockResolvedValueOnce(jsonResponse({ code: 0, data: { ticket: "new-ticket", expire_in: 7200 } }));
+
+    const { createFeishuConfig } = await loadModule();
+    const first = await createFeishuConfig("http://localhost:3001/");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const second = await createFeishuConfig("http://localhost:3001/");
+    const expectedOldSignature = createHash("sha1")
+      .update(
+        `jsapi_ticket=old-ticket&noncestr=${second.nonceStr}&timestamp=${second.timestamp}&url=${second.url}`,
+      )
+      .digest("hex");
+    expect(second.signature).toBe(expectedOldSignature);
+    expect(first.signature).not.toBe(second.signature);
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const third = await createFeishuConfig("http://localhost:3001/");
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    const expectedNewSignature = createHash("sha1")
+      .update(
+        `jsapi_ticket=new-ticket&noncestr=${third.nonceStr}&timestamp=${third.timestamp}&url=${third.url}`,
+      )
+      .digest("hex");
+    expect(third.signature).toBe(expectedNewSignature);
+  });
+
+  it("后台刷新失败时静默保留仍有效的缓存", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ code: 0, app_access_token: APP_TOKEN, expire: 120 }))
+      .mockResolvedValueOnce(jsonResponse({ code: 0, data: { ticket: "old-ticket", expire_in: 120 } }));
+
+    const { createFeishuConfig } = await loadModule();
+    await createFeishuConfig("http://localhost:3001/");
+    fetchMock.mockRejectedValue(new Error("network down"));
+
+    const config = await createFeishuConfig("http://localhost:3001/");
+    expect(config.url).toBe("http://localhost:3001/");
+    await vi.waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(4));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const again = await createFeishuConfig("http://localhost:3001/");
+    expect(again.url).toBe("http://localhost:3001/");
+    await new Promise((resolve) => setTimeout(resolve, 0));
   });
 
   it("非法页面 URL 直接失败", async () => {

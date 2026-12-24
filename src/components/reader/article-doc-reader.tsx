@@ -2,16 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DocsToc } from "./docs-toc";
-import { FeishuDoc, type DirectoryEntry, type DocControls } from "./feishu-doc";
+import { FeishuDoc, type DirectoryEntry, type DocControls, type FeishuConfig } from "./feishu-doc";
 import { OUTLINE_CHANGE_EVENT, OUTLINE_JUMP_EVENT } from "./mobile-dock";
 import { PhoneWatermark } from "./phone-watermark";
 
 export function ArticleDocReader({
   articleSlug,
   phone,
+  initialConfig,
 }: {
   articleSlug: string;
   phone?: string;
+  initialConfig?: FeishuConfig;
 }) {
   const controlsRef = useRef<{ articleSlug: string; controls: DocControls } | null>(null);
   const [directory, setDirectory] = useState<{
@@ -108,6 +110,7 @@ export function ArticleDocReader({
         <FeishuDoc
           key={articleSlug}
           articleSlug={articleSlug}
+          initialConfig={initialConfig}
           onDirectoryChange={handleDirectoryChange}
           onActiveAnchorChange={handleActiveAnchorChange}
           onReady={handleReady}

@@ -18,6 +18,22 @@ export function getSiteBadgeChar(siteName: string) {
   return first ? first.toUpperCase() : "课";
 }
 
+/** 清洗 FEISHU_DOC_HOST，只接受合法的纯主机名，用于 preconnect 等 HTML 输出。 */
+export function sanitizeFeishuDocHost(value: string | undefined) {
+  const raw = value?.trim();
+  if (!raw) return undefined;
+  const candidate = raw.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  if (!candidate || /[/?#@\s]/.test(candidate)) return undefined;
+  try {
+    const url = new URL(`https://${candidate}`);
+    if (!url.hostname || url.pathname !== "/") return undefined;
+    if (!/^[a-z0-9.-]+$/i.test(url.hostname)) return undefined;
+    return url.hostname.toLowerCase();
+  } catch {
+    return undefined;
+  }
+}
+
 const DEV_ORIGINS: Record<string, true> = {
   "http://localhost:3001": true,
   "http://127.0.0.1:3001": true,

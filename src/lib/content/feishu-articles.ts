@@ -72,19 +72,16 @@ async function feishuRequest<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function getWikiNode(token: string) {
+  const basePath = `/wiki/v2/spaces/get_node?token=${encodeURIComponent(token)}`;
   try {
-    const data = await feishuRequest<WikiNodeInfo>(
-      `/wiki/v2/spaces/get_node?token=${encodeURIComponent(token)}&obj_type=docx`,
-    );
+    const data = await feishuRequest<WikiNodeInfo>(basePath);
     if (data.node) return data.node;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (message.includes("99991672") || message.includes("131006")) throw error;
-    // 节点 token 不带 obj_type，回退到仅 token 查询
+    // 节点 token 不带 obj_type 查询失败时，回退到 obj_type=docx 查询
   }
-  const data = await feishuRequest<WikiNodeInfo>(
-    `/wiki/v2/spaces/get_node?token=${encodeURIComponent(token)}`,
-  );
+  const data = await feishuRequest<WikiNodeInfo>(`${basePath}&obj_type=docx`);
   return data.node;
 }
 
@@ -163,9 +160,20 @@ async function collectNodes(
   return groups.flat();
 }
 
-async function resolveWikiContext() {
+interface WikiContext {
+  spaceId: string;
+  rootNodeToken?: string;
+}
+
+async function resolveWikiContext(): Promise<WikiContext | null> {
   const configuredSpaceId = process.env.FEISHU_WIKI_SPACE_ID?.trim();
   const rootToken = process.env.FEISHU_WIKI_ROOT_NODE_TOKEN?.trim();
+
+  // 显式配置了空间与根节点时，无需额外调用 get_node 解析空间。
+  if (configuredSpaceId && rootToken) {
+    return { spaceId: configuredSpaceId, rootNodeToken: rootToken };
+  }
+
   const root = rootToken ? await getWikiNode(rootToken) : undefined;
 
   let spaceId = configuredSpaceId ?? root?.space_id;
@@ -177,7 +185,9 @@ async function resolveWikiContext() {
     }
   }
 
-  return spaceId ? { spaceId, root } : null;
+  return spaceId
+    ? { spaceId, rootNodeToken: root?.node_token }
+    : null;
 }
 
 function articleHost() {
@@ -190,9 +200,11 @@ async function loadWikiArticles(): Promise<CourseArticle[]> {
   const context = await resolveWikiContext();
   if (!context) return [];
 
-  const collected = context.root
-    ? await collectNodes(context.spaceId, context.root.node_token, [])
-    : await collectNodes(context.spaceId, undefined, []);
+  const collected = await collectNodes(
+    context.spaceId,
+    context.rootNodeToken,
+    [],
+  );
 
   const host = articleHost();
   return collected.map(({ node, ancestors }) => ({
@@ -210,14 +222,31 @@ function docTokenFromUrl(docUrl: string) {
 }
 
 const titleCache = new Map<string, { title: string; expiresAt: number }>();
+const UNTITLED_ARTICLE_TITLE = "未命名文档";
 
-async function applyDocumentTitles(articles: CourseArticle[]) {
+function hasUsableTitle(title: string) {
+  const trimmed = title.trim();
+  return trimmed.length > 0 && trimmed !== UNTITLED_ARTICLE_TITLE;
+}
+
+async function applyDocumentTitles(
+  articles: CourseArticle[],
+  options: { skipIfTitled?: boolean } = {},
+) {
   if (articles.length === 0) return articles;
 
   const tokens = [...new Set(articles.map((article) => docTokenFromUrl(article.docUrl)))]
     .filter((token): token is string => Boolean(token));
+  const tokensNeedingTitle = options.skipIfTitled
+    ? new Set(
+        articles
+          .filter((article) => !hasUsableTitle(article.title))
+          .map((article) => docTokenFromUrl(article.docUrl))
+          .filter((token): token is string => Boolean(token)),
+      )
+    : new Set(tokens);
   const now = Date.now();
-  const missing = tokens.filter((token) => {
+  const missing = [...tokensNeedingTitle].filter((token) => {
     const cached = titleCache.get(token);
     return !cached || cached.expiresAt <= now;
   });
@@ -243,7 +272,9 @@ async function applyDocumentTitles(articles: CourseArticle[]) {
     }
   }
 
-  console.info(`[articles] 标题缓存命中 ${tokens.length - missing.length}/${tokens.length}`);
+  console.info(
+    `[articles] 标题缓存命中 ${tokensNeedingTitle.size - missing.length}/${tokensNeedingTitle.size}`,
+  );
   return articles.map((article) => {
     const token = docTokenFromUrl(article.docUrl);
     const title = token ? titleCache.get(token)?.title : undefined;
@@ -286,7 +317,7 @@ async function loadArticles() {
     articles = configuredArticles.map((article) => ({ ...article }));
   }
 
-  const titled = await applyDocumentTitles(articles);
+  const titled = await applyDocumentTitles(articles, { skipIfTitled: fromWiki });
   const configuredTtl = Number(process.env.FEISHU_ARTICLES_TTL_MS) || DEFAULT_CACHE_TTL_MS;
   const ttl = fromWiki ? configuredTtl : Math.min(configuredTtl, 60_000);
   cache = { articles: titled, expiresAt: Date.now() + ttl };
@@ -299,13 +330,27 @@ export function getArticleFeedInfo() {
   return lastFeedInfo;
 }
 
-/** 获取当前可展示文章列表，带 TTL 缓存和并发合并。 */
+/**
+ * 获取当前可展示文章列表。
+ *
+ * 冷启动时等待加载；缓存过期后按 stale-while-revalidate 立即返回旧列表，
+ * 同时在后台触发一次去重的刷新，避免同步阻塞页面渲染。
+ */
 export async function listPublishedArticles() {
-  if (cache && cache.expiresAt > Date.now()) return cache.articles;
+  const now = Date.now();
+  if (cache && cache.expiresAt > now) return cache.articles;
+
   if (!inflight) {
     inflight = loadArticles().finally(() => {
       inflight = null;
     });
   }
+
+  if (cache) {
+    const stale = cache.articles;
+    void inflight.catch(() => stale);
+    return stale;
+  }
+
   return inflight;
 }

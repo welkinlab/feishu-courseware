@@ -1,5 +1,5 @@
-import { afterAll, afterEach, vi } from "vitest";
-import { prisma } from "@/lib/db/prisma";
+import { afterAll, afterEach, beforeAll, vi } from "vitest";
+import { initializeSqlitePragmas, prisma } from "@/lib/db/prisma";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -7,6 +7,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+beforeAll(async () => {
+  await initializeSqlitePragmas(prisma);
 });
 
 afterAll(async () => {

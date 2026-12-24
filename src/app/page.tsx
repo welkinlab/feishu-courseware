@@ -6,6 +6,7 @@ import { UserMenu } from "@/components/auth/user-menu";
 import { ArticleBanner } from "@/components/reader/article-banner";
 import { ArticleDocReaderLazy } from "@/components/reader/article-doc-reader-lazy";
 import { ArticleNav, type ArticleNavItem } from "@/components/reader/article-nav";
+import type { FeishuConfig } from "@/components/reader/feishu-doc";
 import { CourseSidebar } from "@/components/reader/course-sidebar";
 import { LockedArticleCard } from "@/components/reader/locked-article-card";
 import { MobileDock } from "@/components/reader/mobile-dock";
@@ -26,6 +27,8 @@ import {
 import { listPublishedArticles } from "@/lib/content/feishu-articles";
 import { loadSiteSettings } from "@/lib/content/site-settings";
 import { FEISHU_SDK_URL } from "@/lib/feishu/sdk";
+import { createFeishuConfig } from "@/lib/feishu/server";
+import { sanitizeFeishuDocHost } from "@/lib/site";
 
 export default async function ReaderPage({
   searchParams,
@@ -95,9 +98,28 @@ export default async function ReaderPage({
   };
   const loginHref = selected ? `/?article=${encodeURIComponent(selected.slug)}&login=1` : "/?login=1";
 
+  const feishuDocHost = sanitizeFeishuDocHost(process.env.FEISHU_DOC_HOST);
+  let initialFeishuConfig: FeishuConfig | undefined;
+  if (selected && !requiresLogin) {
+    const configuredOrigin = process.env.SITE_ORIGIN?.trim();
+    if (configuredOrigin) {
+      try {
+        const originUrl = new URL(configuredOrigin);
+        if (originUrl.protocol === "http:" || originUrl.protocol === "https:") {
+          const config = await createFeishuConfig(`${originUrl.origin}/`);
+          initialFeishuConfig = { ...config, docUrl: selected.docUrl };
+        }
+      } catch {
+        // 飞书签名不可用时回退客户端 /api/feishu/config，避免整页渲染失败
+        initialFeishuConfig = undefined;
+      }
+    }
+  }
+
   return (
     <>
       <link rel="preconnect" href="https://sf1-scmcdn-cn.feishucdn.com" />
+      {feishuDocHost ? <link rel="preconnect" href={`https://${feishuDocHost}`} /> : null}
       <link rel="preload" as="script" href={FEISHU_SDK_URL} />
 
       <div
@@ -190,7 +212,11 @@ export default async function ReaderPage({
                     ) : null}
                   </header>
 
-                  <ArticleDocReaderLazy articleSlug={selected.slug} phone={user?.phone} />
+                  <ArticleDocReaderLazy
+                    articleSlug={selected.slug}
+                    phone={user?.phone}
+                    initialConfig={initialFeishuConfig}
+                  />
 
                   <ArticleNav
                     previous={previous}
