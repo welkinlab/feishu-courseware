@@ -23,8 +23,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
-  <script src="./script.js" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=2" />
+  <script>
+    if (
+      "IntersectionObserver" in window &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      document.documentElement.classList.add("js-motion");
+    }
+  </script>
+  <script src="./script.js?v=2" defer></script>
 </head>
 <body id="top">
   <!-- 1. Minimal Borderless Sticky Header (68px) -->
@@ -36,7 +44,7 @@
           <span class="brand-name">Feishu Courseware</span>
         </a>
         <span class="brand-sep" aria-hidden="true">/</span>
-        <a class="brand-back" href="https://welkinlab.github.io/" target="_blank" rel="noopener noreferrer">← welkinlab</a>
+        <a class="brand-back has-arrow" href="https://welkinlab.github.io/" target="_blank" rel="noopener noreferrer"><span class="dir-arrow dir-w" aria-hidden="true">←</span><span>welkinlab</span></a>
       </div>
 
       <div class="header-right">
@@ -70,8 +78,8 @@
 
         <div class="cta-row">
           <a class="btn btn-primary" href="https://github.com/welkinlab/feishu-courseware" target="_blank" rel="noopener noreferrer" data-zh="查看 GitHub 源码" data-en="View GitHub Source">查看 GitHub 源码</a>
-          <a class="btn btn-secondary" href="#deploy" data-zh="30 秒本地试跑 ↓" data-en="30s Local Tryout ↓">30 秒本地试跑 ↓</a>
-          <a class="link-quiet" href="https://github.com/welkinlab/feishu-courseware/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer" data-zh="v0.1.0 Release ↗" data-en="v0.1.0 Release ↗">v0.1.0 Release ↗</a>
+          <a class="btn btn-secondary has-arrow" href="#deploy"><span data-zh="30 秒本地试跑" data-en="30s Local Tryout">30 秒本地试跑</span><span class="dir-arrow dir-s" aria-hidden="true">↓</span></a>
+          <a class="link-quiet has-arrow" href="https://github.com/welkinlab/feishu-courseware/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer"><span data-zh="v0.1.0 Release" data-en="v0.1.0 Release">v0.1.0 Release</span><span class="dir-arrow dir-ne" aria-hidden="true">↗</span></a>
         </div>
       </div>
 
@@ -122,14 +130,14 @@
     <!-- 3. Direct Real-UI Gallery (NO TABS) -->
     <section id="preview" class="section-band">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header" data-reveal>
           <p class="section-eyebrow" data-zh="01 / REAL-UI GALLERY" data-en="01 / REAL-UI GALLERY">01 / REAL-UI GALLERY</p>
           <h2 class="section-title" data-zh="从试看解锁到后台治理，一套克制统一的体验" data-en="From preview unlock to admin console, one calm system">从试看解锁到后台治理，一套克制统一的体验</h2>
           <p class="section-lead" data-zh="完整呈现生产环境实拍界面：读者侧的 6 格验证码解锁流，与运营侧的 Lumno 统一管理后台。" data-en="Direct production screenshots—the reader 6-digit OTP gate and the unified Lumno admin console, shown directly without hidden tabs.">完整呈现生产环境实拍界面：读者侧的 6 格验证码解锁流，与运营侧的 Lumno 统一管理后台。</p>
         </div>
 
         <div class="gallery-stack">
-          <figure class="gallery-item">
+          <figure class="gallery-item" data-reveal>
             <figcaption class="gallery-meta">
               <p class="gallery-index" data-zh="01 · ACCESS GATE &amp; OTP UNLOCK" data-en="01 · ACCESS GATE &amp; OTP UNLOCK">01 · ACCESS GATE &amp; OTP UNLOCK</p>
               <h3 class="gallery-title" data-zh="前 3 篇免费试读 + 白名单手机号 6 格验证码解锁" data-en="First 3 lessons free + 6-digit whitelist phone OTP">前 3 篇免费试读 + 白名单手机号 6 格验证码解锁</h3>
@@ -159,7 +167,7 @@
             <p class="workbench-caption" data-zh="点击图片放大检视" data-en="Click to zoom">点击图片放大检视</p>
           </figure>
 
-          <figure class="gallery-item">
+          <figure class="gallery-item" data-reveal>
             <figcaption class="gallery-meta">
               <p class="gallery-index" data-zh="02 · LUMNO ADMIN CONSOLE" data-en="02 · LUMNO ADMIN CONSOLE">02 · LUMNO ADMIN CONSOLE</p>
               <h3 class="gallery-title" data-zh="Lumno 统一管理后台：权限、有效期、RBAC 与审计日志" data-en="Unified Lumno admin console: visibility, expiry, RBAC &amp; audit logs">Lumno 统一管理后台：权限、有效期、RBAC 与审计日志</h3>
@@ -195,38 +203,46 @@
     <!-- 4. 4-Step Capability Grid (1px Hairline 2×2 Grid) -->
     <section id="features" class="section-plain">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header" data-reveal>
           <p class="section-eyebrow" data-zh="02 / CAPABILITIES" data-en="02 / CAPABILITIES">02 / CAPABILITIES</p>
           <h2 class="section-title" data-zh="四项核心能力，打通知识库到会员课件站闭环" data-en="Four core capabilities from Wiki to member course site">四项核心能力，打通知识库到会员课件站闭环</h2>
         </div>
 
         <div class="capabilities-grid">
-          <article class="cap-cell">
-            <p class="cap-index" data-zh="01 · SYNC" data-en="01 · SYNC">01 · SYNC</p>
-            <h3 class="cap-title" data-zh="飞书实时同步（0 导出、0 图床）" data-en="Real-time Feishu sync (zero exports, zero image hosting)">飞书实时同步（0 导出、0 图床）</h3>
-            <p class="cap-desc" data-zh="递归同步飞书 Wiki 知识空间下的 docx 文档，使用本地化 vendored 飞书云文档组件 SDK 只读渲染。按文档高度撑满统一外层滚动，配左侧目录搜索、右侧实时章节 TOC 与移动端抽屉，飞书里改完保存即上线。" data-en="Recursively syncs Feishu Wiki docx nodes and renders them read-only via the vendored Feishu Doc Component SDK. Unified outer scroll with searchable sidebar, desktop scroll-spy TOC, and mobile drawer—edits go live on save.">递归同步飞书 Wiki 知识空间下的 docx 文档，使用本地化 vendored 飞书云文档组件 SDK 只读渲染。按文档高度撑满统一外层滚动，配左侧目录搜索、右侧实时章节 TOC 与移动端抽屉，飞书里改完保存即上线。</p>
-            <p class="cap-spec" data-zh="Wiki 实时拉取 · 侧栏搜索 · 右侧 TOC · 移动抽屉" data-en="Live Wiki sync · Sidebar search · Scroll-spy TOC · Mobile drawer">Wiki 实时拉取 · 侧栏搜索 · 右侧 TOC · 移动抽屉</p>
+          <article class="cap-cell" data-reveal>
+            <div class="cap-cell-inner">
+              <p class="cap-index" data-zh="01 · SYNC" data-en="01 · SYNC">01 · SYNC</p>
+              <h3 class="cap-title" data-zh="飞书实时同步（0 导出、0 图床）" data-en="Real-time Feishu sync (zero exports, zero image hosting)">飞书实时同步（0 导出、0 图床）</h3>
+              <p class="cap-desc" data-zh="递归同步飞书 Wiki 知识空间下的 docx 文档，使用本地化 vendored 飞书云文档组件 SDK 只读渲染。按文档高度撑满统一外层滚动，配左侧目录搜索、右侧实时章节 TOC 与移动端抽屉，飞书里改完保存即上线。" data-en="Recursively syncs Feishu Wiki docx nodes and renders them read-only via the vendored Feishu Doc Component SDK. Unified outer scroll with searchable sidebar, desktop scroll-spy TOC, and mobile drawer—edits go live on save.">递归同步飞书 Wiki 知识空间下的 docx 文档，使用本地化 vendored 飞书云文档组件 SDK 只读渲染。按文档高度撑满统一外层滚动，配左侧目录搜索、右侧实时章节 TOC 与移动端抽屉，飞书里改完保存即上线。</p>
+              <p class="cap-spec" data-zh="Wiki 实时拉取 · 侧栏搜索 · 右侧 TOC · 移动抽屉" data-en="Live Wiki sync · Sidebar search · Scroll-spy TOC · Mobile drawer">Wiki 实时拉取 · 侧栏搜索 · 右侧 TOC · 移动抽屉</p>
+            </div>
           </article>
 
-          <article class="cap-cell">
-            <p class="cap-index" data-zh="02 · ACCESS" data-en="02 · ACCESS">02 · ACCESS</p>
-            <h3 class="cap-title" data-zh="完整试看与白名单门禁" data-en="Complete preview gate &amp; whitelist access">完整试看与白名单门禁</h3>
-            <p class="cap-desc" data-zh="默认前 3 篇公开试读，后台可逐篇覆盖为「公开 / 仅会员」并实时生效。白名单支持会员有效期（1 年 / 3 年 / 永久 / 自定义）、30 天临期提醒、一键续期与直接换号，会员到期在登录与会话读取层双端实时拦截。" data-en="First 3 articles open by default, overridable per article in /admin. Whitelist supports membership expiry (1y / 3y / permanent / custom), 30-day alerts, 1-click renewal, phone reassignment, and real-time expiry enforcement.">默认前 3 篇公开试读，后台可逐篇覆盖为「公开 / 仅会员」并实时生效。白名单支持会员有效期（1 年 / 3 年 / 永久 / 自定义）、30 天临期提醒、一键续期与直接换号，会员到期在登录与会话读取层双端实时拦截。</p>
-            <p class="cap-spec" data-zh="前 3 篇试看 · 逐篇可控 · 会员有效期 · 阿里云短信" data-en="3 free previews · Per-article switch · Expiry · Alibaba Cloud SMS">前 3 篇试看 · 逐篇可控 · 会员有效期 · 阿里云短信</p>
+          <article class="cap-cell" data-reveal>
+            <div class="cap-cell-inner">
+              <p class="cap-index" data-zh="02 · ACCESS" data-en="02 · ACCESS">02 · ACCESS</p>
+              <h3 class="cap-title" data-zh="完整试看与白名单门禁" data-en="Complete preview gate &amp; whitelist access">完整试看与白名单门禁</h3>
+              <p class="cap-desc" data-zh="默认前 3 篇公开试读，后台可逐篇覆盖为「公开 / 仅会员」并实时生效。白名单支持会员有效期（1 年 / 3 年 / 永久 / 自定义）、30 天临期提醒、一键续期与直接换号，会员到期在登录与会话读取层双端实时拦截。" data-en="First 3 articles open by default, overridable per article in /admin. Whitelist supports membership expiry (1y / 3y / permanent / custom), 30-day alerts, 1-click renewal, phone reassignment, and real-time expiry enforcement.">默认前 3 篇公开试读，后台可逐篇覆盖为「公开 / 仅会员」并实时生效。白名单支持会员有效期（1 年 / 3 年 / 永久 / 自定义）、30 天临期提醒、一键续期与直接换号，会员到期在登录与会话读取层双端实时拦截。</p>
+              <p class="cap-spec" data-zh="前 3 篇试看 · 逐篇可控 · 会员有效期 · 阿里云短信" data-en="3 free previews · Per-article switch · Expiry · Alibaba Cloud SMS">前 3 篇试看 · 逐篇可控 · 会员有效期 · 阿里云短信</p>
+            </div>
           </article>
 
-          <article class="cap-cell">
-            <p class="cap-index" data-zh="03 · PROTECTION" data-en="03 · PROTECTION">03 · PROTECTION</p>
-            <h3 class="cap-title" data-zh="防盗水印与单账号 3 设备并发" data-en="Subtle watermarks &amp; 3-device concurrency limit">防盗水印与单账号 3 设备并发</h3>
-            <p class="cap-desc" data-zh="已登录读者阅读正文时，宿主层自动叠加低干扰平铺脱敏手机号水印，不影响阅读体验同时震慑外传；单账号默认最多 3 台设备并发在线（可通过 MAX_SESSIONS_PER_USER 调整），超限自动淘汰最早会话。" data-en="Logged-in pages automatically overlay a low-distraction tiled masked-phone watermark. Concurrent sessions default to 3 devices per account (configurable via MAX_SESSIONS_PER_USER), evicting the oldest session automatically.">已登录读者阅读正文时，宿主层自动叠加低干扰平铺脱敏手机号水印，不影响阅读体验同时震慑外传；单账号默认最多 3 台设备并发在线（可通过 MAX_SESSIONS_PER_USER 调整），超限自动淘汰最早会话。</p>
-            <p class="cap-spec" data-zh="平铺手机号水印 · 默认限 3 设备 · 超限自动淘汰" data-en="Tiled phone watermark · 3 devices default · Auto eviction">平铺手机号水印 · 默认限 3 设备 · 超限自动淘汰</p>
+          <article class="cap-cell" data-reveal>
+            <div class="cap-cell-inner">
+              <p class="cap-index" data-zh="03 · PROTECTION" data-en="03 · PROTECTION">03 · PROTECTION</p>
+              <h3 class="cap-title" data-zh="防盗水印与单账号 3 设备并发" data-en="Subtle watermarks &amp; 3-device concurrency limit">防盗水印与单账号 3 设备并发</h3>
+              <p class="cap-desc" data-zh="已登录读者阅读正文时，宿主层自动叠加低干扰平铺脱敏手机号水印，不影响阅读体验同时震慑外传；单账号默认最多 3 台设备并发在线（可通过 MAX_SESSIONS_PER_USER 调整），超限自动淘汰最早会话。" data-en="Logged-in pages automatically overlay a low-distraction tiled masked-phone watermark. Concurrent sessions default to 3 devices per account (configurable via MAX_SESSIONS_PER_USER), evicting the oldest session automatically.">已登录读者阅读正文时，宿主层自动叠加低干扰平铺脱敏手机号水印，不影响阅读体验同时震慑外传；单账号默认最多 3 台设备并发在线（可通过 MAX_SESSIONS_PER_USER 调整），超限自动淘汰最早会话。</p>
+              <p class="cap-spec" data-zh="平铺手机号水印 · 默认限 3 设备 · 超限自动淘汰" data-en="Tiled phone watermark · 3 devices default · Auto eviction">平铺手机号水印 · 默认限 3 设备 · 超限自动淘汰</p>
+            </div>
           </article>
 
-          <article class="cap-cell">
-            <p class="cap-index" data-zh="04 · SELF-HOST" data-en="04 · SELF-HOST">04 · SELF-HOST</p>
-            <h3 class="cap-title" data-zh="单文件 SQLite 极简自托管（免 MySQL / Redis）" data-en="Single-file SQLite self-hosting (no MySQL / Redis)">单文件 SQLite 极简自托管（免 MySQL / Redis）</h3>
-            <p class="cap-desc" data-zh="基于 Next.js 16 + Prisma 6 + 单文件 SQLite 构建，用户、会话、限流桶、可见性覆盖与操作日志全部持久化于单一本地数据库文件。免运维外部数据库与缓存集群，最低配轻量云主机即可稳定运行，备份只需拷贝文件。" data-en="Built on Next.js 16, Prisma 6, and single-file SQLite—users, sessions, rate-limit buckets, visibility overrides, and audit logs live in one file. No MySQL or Redis required; runs cleanly on entry-level VPS and backs up with a single file copy.">基于 Next.js 16 + Prisma 6 + 单文件 SQLite 构建，用户、会话、限流桶、可见性覆盖与操作日志全部持久化于单一本地数据库文件。免运维外部数据库与缓存集群，最低配轻量云主机即可稳定运行，备份只需拷贝文件。</p>
-            <p class="cap-spec" data-zh="Next.js 16 · Prisma 6 · 单文件 SQLite · 零中间件" data-en="Next.js 16 · Prisma 6 · Single-file SQLite · Zero middleware">Next.js 16 · Prisma 6 · 单文件 SQLite · 零中间件</p>
+          <article class="cap-cell" data-reveal>
+            <div class="cap-cell-inner">
+              <p class="cap-index" data-zh="04 · SELF-HOST" data-en="04 · SELF-HOST">04 · SELF-HOST</p>
+              <h3 class="cap-title" data-zh="单文件 SQLite 极简自托管（免 MySQL / Redis）" data-en="Single-file SQLite self-hosting (no MySQL / Redis)">单文件 SQLite 极简自托管（免 MySQL / Redis）</h3>
+              <p class="cap-desc" data-zh="基于 Next.js 16 + Prisma 6 + 单文件 SQLite 构建，用户、会话、限流桶、可见性覆盖与操作日志全部持久化于单一本地数据库文件。免运维外部数据库与缓存集群，最低配轻量云主机即可稳定运行，备份只需拷贝文件。" data-en="Built on Next.js 16, Prisma 6, and single-file SQLite—users, sessions, rate-limit buckets, visibility overrides, and audit logs live in one file. No MySQL or Redis required; runs cleanly on entry-level VPS and backs up with a single file copy.">基于 Next.js 16 + Prisma 6 + 单文件 SQLite 构建，用户、会话、限流桶、可见性覆盖与操作日志全部持久化于单一本地数据库文件。免运维外部数据库与缓存集群，最低配轻量云主机即可稳定运行，备份只需拷贝文件。</p>
+              <p class="cap-spec" data-zh="Next.js 16 · Prisma 6 · 单文件 SQLite · 零中间件" data-en="Next.js 16 · Prisma 6 · Single-file SQLite · Zero middleware">Next.js 16 · Prisma 6 · 单文件 SQLite · 零中间件</p>
+            </div>
           </article>
         </div>
       </div>
@@ -235,44 +251,44 @@
     <!-- 5. Security & Engineering Bar -->
     <section id="engineering" class="section-band">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header" data-reveal>
           <p class="section-eyebrow" data-zh="03 / SECURITY &amp; ENGINEERING" data-en="03 / SECURITY &amp; ENGINEERING">03 / SECURITY &amp; ENGINEERING</p>
           <h2 class="section-title" data-zh="把个人站长最怕的坑，提前写成工程硬约束" data-en="Production security invariants built into the core">把个人站长最怕的坑，提前写成工程硬约束</h2>
           <p class="section-lead" data-zh="防刷短信、防爆破、防账号共享、防越权与全量自动化测试——开箱即具备生产级安全基线。" data-en="SMS billing protection, anti-brute-force OTP, session revocation, tiered RBAC, and automated test coverage gates out of the box.">防刷短信、防爆破、防账号共享、防越权与全量自动化测试——开箱即具备生产级安全基线。</p>
         </div>
 
         <div class="safety-grid">
-          <article class="safety-tile">
+          <article class="safety-tile" data-reveal>
             <span class="safety-num">01</span>
             <h3 class="safety-title" data-zh="非白名单绝不触发短信接口" data-en="Non-whitelisted phones never trigger SMS">非白名单绝不触发短信接口</h3>
             <p class="safety-desc" data-zh="真实发送模式下，非白名单或已过期/停用手机号直接不创建 OTP challenge、不调用阿里云短信接口，零短信费损耗。" data-en="In production mode, non-whitelisted, expired, or disabled numbers never create an OTP challenge or invoke Alibaba Cloud SMS—zero wasted billing.">真实发送模式下，非白名单或已过期/停用手机号直接不创建 OTP challenge、不调用阿里云短信接口，零短信费损耗。</p>
           </article>
 
-          <article class="safety-tile">
+          <article class="safety-tile" data-reveal>
             <span class="safety-num">02</span>
             <h3 class="safety-title" data-zh="SQLite 原子限流防刷" data-en="Atomic SQLite rate limiting">SQLite 原子限流防刷</h3>
             <p class="safety-desc" data-zh="基于单条 INSERT ... ON CONFLICT ... RETURNING 实现无竞态限流，按手机号与可信 IP 双维度覆盖发码、校验与飞书签名接口。" data-en="Race-free rate limiting via single-statement SQLite INSERT ... ON CONFLICT ... RETURNING across both phone and trusted IP dimensions for OTP and Feishu signing routes.">基于单条 INSERT ... ON CONFLICT ... RETURNING 实现无竞态限流，按手机号与可信 IP 双维度覆盖发码、校验与飞书签名接口。</p>
           </article>
 
-          <article class="safety-tile">
+          <article class="safety-tile" data-reveal>
             <span class="safety-num">03</span>
             <h3 class="safety-title" data-zh="密码学 OTP 与防 TOCTOU 爆破" data-en="Cryptographic OTP &amp; anti-TOCTOU">密码学 OTP 与防 TOCTOU 爆破</h3>
             <p class="safety-desc" data-zh="crypto.randomInt 生成 6 位码并结合独立 OTP_PEPPER 哈希入库；timingSafeEqual 恒时校验，比对前原子占用尝试次数，防并发绕过 5 次上限。" data-en="Generates 6-digit codes with crypto.randomInt and hashes with an independent OTP_PEPPER; verifies with timingSafeEqual after atomically claiming attempts to prevent TOCTOU bypasses.">crypto.randomInt 生成 6 位码并结合独立 OTP_PEPPER 哈希入库；timingSafeEqual 恒时校验，比对前原子占用尝试次数，防并发绕过 5 次上限。</p>
           </article>
 
-          <article class="safety-tile">
+          <article class="safety-tile" data-reveal>
             <span class="safety-num">04</span>
             <h3 class="safety-title" data-zh="停用用户同事务秒踢全部会话" data-en="Instant same-transaction session revocation">停用用户同事务秒踢全部会话</h3>
             <p class="safety-desc" data-zh="32 字节会话 Token 仅存 SHA-256 哈希；后台停用用户、换号或管理员降级时，在同一数据库事务内清除全部活跃会话，立即失效。" data-en="32-byte session tokens are stored only as SHA-256 hashes. Deactivating, changing phone numbers, or demoting an admin wipes all active sessions in the same database transaction.">32 字节会话 Token 仅存 SHA-256 哈希；后台停用用户、换号或管理员降级时，在同一数据库事务内清除全部活跃会话，立即失效。</p>
           </article>
 
-          <article class="safety-tile">
+          <article class="safety-tile" data-reveal>
             <span class="safety-num">05</span>
             <h3 class="safety-title" data-zh="分级 RBAC 与安全响应头" data-en="Tiered RBAC &amp; hardened headers">分级 RBAC 与安全响应头</h3>
             <p class="safety-desc" data-zh=".env 初始管理员受保护不可降级或停用，敏感操作与登录全量写审计日志；统一配置 CSP、X-Frame-Options: DENY、SITE_ORIGIN 源校验与生产 HSTS。" data-en="The .env bootstrap admin is protected from demotion or deactivation, all actions write to AuditLog, and responses enforce CSP, X-Frame-Options: DENY, SITE_ORIGIN checks, and production HSTS.">.env 初始管理员受保护不可降级或停用，敏感操作与登录全量写审计日志；统一配置 CSP、X-Frame-Options: DENY、SITE_ORIGIN 源校验与生产 HSTS。</p>
           </article>
 
-          <article class="safety-tile">
+          <article class="safety-tile" data-reveal>
             <span class="safety-num">06</span>
             <h3 class="safety-title" data-zh="46 组 246 项 Vitest 自动化测试" data-en="46 suites, 246 Vitest automated tests">46 组 246 项 Vitest 自动化测试</h3>
             <p class="safety-desc" data-zh="覆盖单元、集成、权限与核心交互，配置硬性覆盖率门禁（语句 ≥ 85% / 分支 ≥ 75% / 函数 ≥ 85% / 行 ≥ 88%），并配套浏览器级 E2E 回归。" data-en="Unit and integration suites across auth, rate limits, RBAC, and UI with strict coverage gates (statements ≥ 85%, branches ≥ 75%, functions ≥ 85%, lines ≥ 88%) plus browser E2E.">覆盖单元、集成、权限与核心交互，配置硬性覆盖率门禁（语句 ≥ 85% / 分支 ≥ 75% / 函数 ≥ 85% / 行 ≥ 88%），并配套浏览器级 E2E 回归。</p>
@@ -284,19 +300,19 @@
     <!-- 6. 30-Second Local Tryout & Deploy -->
     <section id="deploy" class="section-plain install-section">
       <div class="container">
-        <div class="section-header">
+        <div class="section-header" data-reveal>
           <p class="section-eyebrow" data-zh="04 / 30-SECOND LOCAL TRYOUT" data-en="04 / 30-SECOND LOCAL TRYOUT">04 / 30-SECOND LOCAL TRYOUT</p>
           <h2 class="section-title" data-zh="30 秒本地试跑，零飞书与短信配置也能体验全流程" data-en="Try locally in 30 seconds—no Feishu app or SMS required">30 秒本地试跑，零飞书与短信配置也能体验全流程</h2>
         </div>
 
         <div class="install-grid">
-          <div class="install-primary">
-            <a class="btn btn-primary btn-install" href="https://github.com/welkinlab/feishu-courseware#快速开始" target="_blank" rel="noopener noreferrer" data-zh="查看完整自托管文档 ↗" data-en="Read Full Self-Host Guide ↗">查看完整自托管文档 ↗</a>
+          <div class="install-primary" data-reveal>
+            <a class="btn btn-primary btn-install has-arrow" href="https://github.com/welkinlab/feishu-courseware#快速开始" target="_blank" rel="noopener noreferrer"><span data-zh="查看完整自托管文档" data-en="Read Full Self-Host Guide">查看完整自托管文档</span><span class="dir-arrow dir-ne" aria-hidden="true">↗</span></a>
             <p class="install-meta" data-zh="Node.js 20+ · pnpm · 单文件 SQLite · MIT 开源协议" data-en="Node.js 20+ · pnpm · Single-file SQLite · MIT License">Node.js 20+ · pnpm · 单文件 SQLite · MIT 开源协议</p>
             <p class="install-roadmap" data-zh="项目内置本地示例课程目录兜底与 DEMO_OTP=true 演示模式，无需申请飞书自建应用或阿里云短信，即可直接体验阅读端、试看门禁、6 格验证码解锁与 /admin 全套管理后台。默认管理员 13800138000，演示读者 13900139000。" data-en="Ships with built-in sample course fallback and DEMO_OTP=true mode so you can test the reader, preview gate, 6-digit OTP modal, and /admin console before creating any Feishu app or Alibaba Cloud SMS account. Default admin: 13800138000; demo reader: 13900139000.">项目内置本地示例课程目录兜底与 DEMO_OTP=true 演示模式，无需申请飞书自建应用或阿里云短信，即可直接体验阅读端、试看门禁、6 格验证码解锁与 /admin 全套管理后台。默认管理员 13800138000，演示读者 13900139000。</p>
           </div>
 
-          <div class="install-terminal-col">
+          <div class="install-terminal-col" data-reveal>
             <div class="terminal-card">
               <div class="terminal-head">
                 <span class="terminal-label">LOCAL QUICKSTART · DEMO_OTP=true</span>
@@ -325,50 +341,70 @@ DEMO_OTP=true pnpm dev</code></pre>
     <section id="faq" class="section-plain faq-section">
       <div class="container">
         <div class="faq-column">
-          <div class="section-header">
+          <div class="section-header" data-reveal>
             <p class="section-eyebrow" data-zh="05 / FAQ" data-en="05 / FAQ">05 / FAQ</p>
             <h2 class="section-title" data-zh="常见问题" data-en="Frequently asked questions">常见问题</h2>
           </div>
 
           <div class="faq-list">
-            <details class="faq-item">
+            <details class="faq-item" data-reveal>
               <summary class="faq-q">
                 <span data-zh="没申请飞书应用和阿里云短信，能先在本地试跑吗？" data-en="Can I try it locally without a Feishu app or SMS account?">没申请飞书应用和阿里云短信，能先在本地试跑吗？</span>
                 <span class="faq-plus" aria-hidden="true"></span>
               </summary>
-              <p class="faq-a" data-zh="可以。项目内置了本地示例课程目录兜底与 DEMO_OTP=true 演示验证码模式：克隆仓库后执行上方的初始化与启动命令，不填任何飞书凭证或短信 Key 即可完整体验阅读端、试看锁、6 格验证码弹窗与 /admin 全套管理后台。" data-en="Yes. Built-in sample course data and DEMO_OTP=true let you run the full reader, preview lock, 6-digit OTP modal, and /admin console right after cloning—no Feishu credentials or SMS keys needed.">可以。项目内置了本地示例课程目录兜底与 DEMO_OTP=true 演示验证码模式：克隆仓库后执行上方的初始化与启动命令，不填任何飞书凭证或短信 Key 即可完整体验阅读端、试看锁、6 格验证码弹窗与 /admin 全套管理后台。</p>
+              <div class="faq-body">
+                <div class="faq-body-inner">
+                  <p class="faq-a" data-zh="可以。项目内置了本地示例课程目录兜底与 DEMO_OTP=true 演示验证码模式：克隆仓库后执行上方的初始化与启动命令，不填任何飞书凭证或短信 Key 即可完整体验阅读端、试看锁、6 格验证码弹窗与 /admin 全套管理后台。" data-en="Yes. Built-in sample course data and DEMO_OTP=true let you run the full reader, preview lock, 6-digit OTP modal, and /admin console right after cloning—no Feishu credentials or SMS keys needed.">可以。项目内置了本地示例课程目录兜底与 DEMO_OTP=true 演示验证码模式：克隆仓库后执行上方的初始化与启动命令，不填任何飞书凭证或短信 Key 即可完整体验阅读端、试看锁、6 格验证码弹窗与 /admin 全套管理后台。</p>
+                </div>
+              </div>
             </details>
 
-            <details class="faq-item">
+            <details class="faq-item" data-reveal>
               <summary class="faq-q">
                 <span data-zh="在飞书里修改课件内容后，需要重新构建或部署站点吗？" data-en="Do I need to rebuild or redeploy after editing content in Feishu?">在飞书里修改课件内容后，需要重新构建或部署站点吗？</span>
                 <span class="faq-plus" aria-hidden="true"></span>
               </summary>
-              <p class="faq-a" data-zh="不需要。正文直接由本地化飞书云文档组件 SDK 实时只读渲染，在飞书里修订文案、图片或代码块保存后即刻生效；左侧知识库目录列表按 FEISHU_ARTICLES_TTL_MS（默认 5 分钟）自动增量刷新缓存，全程零导出、零重启。" data-en="No. Article content is rendered live via the vendored Feishu Doc Component SDK—text, image, and code edits appear immediately after saving in Feishu. The Wiki sidebar refreshes automatically according to FEISHU_ARTICLES_TTL_MS (default 5 minutes) with zero rebuilds.">不需要。正文直接由本地化飞书云文档组件 SDK 实时只读渲染，在飞书里修订文案、图片或代码块保存后即刻生效；左侧知识库目录列表按 FEISHU_ARTICLES_TTL_MS（默认 5 分钟）自动增量刷新缓存，全程零导出、零重启。</p>
+              <div class="faq-body">
+                <div class="faq-body-inner">
+                  <p class="faq-a" data-zh="不需要。正文直接由本地化飞书云文档组件 SDK 实时只读渲染，在飞书里修订文案、图片或代码块保存后即刻生效；左侧知识库目录列表按 FEISHU_ARTICLES_TTL_MS（默认 5 分钟）自动增量刷新缓存，全程零导出、零重启。" data-en="No. Article content is rendered live via the vendored Feishu Doc Component SDK—text, image, and code edits appear immediately after saving in Feishu. The Wiki sidebar refreshes automatically according to FEISHU_ARTICLES_TTL_MS (default 5 minutes) with zero rebuilds.">不需要。正文直接由本地化飞书云文档组件 SDK 实时只读渲染，在飞书里修订文案、图片或代码块保存后即刻生效；左侧知识库目录列表按 FEISHU_ARTICLES_TTL_MS（默认 5 分钟）自动增量刷新缓存，全程零导出、零重启。</p>
+                </div>
+              </div>
             </details>
 
-            <details class="faq-item">
+            <details class="faq-item" data-reveal>
               <summary class="faq-q">
                 <span data-zh="自托管需要什么配置的服务器？" data-en="What server specs are required for self-hosting?">自托管需要什么配置的服务器？</span>
                 <span class="faq-plus" aria-hidden="true"></span>
               </summary>
-              <p class="faq-a" data-zh="最低配单台轻量云主机（例如 1 核 2G 内存）即可稳定运行。应用采用 Next.js 16 + 单文件 SQLite，无需额外部署 MySQL 或 Redis；前面挂一层 Nginx / Caddy 提供 HTTPS 反向代理，并定期备份 data/courseware.sqlite 即可。" data-en="An entry-level single VPS (e.g., 1 vCPU / 2 GB RAM) is more than enough. With Next.js 16 and single-file SQLite, there is no MySQL or Redis to maintain—just put Nginx or Caddy in front for HTTPS and back up data/courseware.sqlite regularly.">最低配单台轻量云主机（例如 1 核 2G 内存）即可稳定运行。应用采用 Next.js 16 + 单文件 SQLite，无需额外部署 MySQL 或 Redis；前面挂一层 Nginx / Caddy 提供 HTTPS 反向代理，并定期备份 data/courseware.sqlite 即可。</p>
+              <div class="faq-body">
+                <div class="faq-body-inner">
+                  <p class="faq-a" data-zh="最低配单台轻量云主机（例如 1 核 2G 内存）即可稳定运行。应用采用 Next.js 16 + 单文件 SQLite，无需额外部署 MySQL 或 Redis；前面挂一层 Nginx / Caddy 提供 HTTPS 反向代理，并定期备份 data/courseware.sqlite 即可。" data-en="An entry-level single VPS (e.g., 1 vCPU / 2 GB RAM) is more than enough. With Next.js 16 and single-file SQLite, there is no MySQL or Redis to maintain—just put Nginx or Caddy in front for HTTPS and back up data/courseware.sqlite regularly.">最低配单台轻量云主机（例如 1 核 2G 内存）即可稳定运行。应用采用 Next.js 16 + 单文件 SQLite，无需额外部署 MySQL 或 Redis；前面挂一层 Nginx / Caddy 提供 HTTPS 反向代理，并定期备份 data/courseware.sqlite 即可。</p>
+                </div>
+              </div>
             </details>
 
-            <details class="faq-item">
+            <details class="faq-item" data-reveal>
               <summary class="faq-q">
                 <span data-zh="MIT 协议可以用于商业课程售卖或二次开发吗？" data-en="Can I use this MIT-licensed project for paid commercial courses?">MIT 协议可以用于商业课程售卖或二次开发吗？</span>
                 <span class="faq-plus" aria-hidden="true"></span>
               </summary>
-              <p class="faq-a" data-zh="可以。Feishu Courseware 采用宽松的 MIT 开源协议，你可以免费用于个人付费专栏、训练营、企业内部培训或客户 SOP 交付，也可以自由二次开发、更换品牌视觉与接入自有支付回调，无需向第三方平台支付年费或抽成。" data-en="Yes. Feishu Courseware is released under the permissive MIT license. Use it freely for paid courses, bootcamps, internal training, or client SOP portals, and customize the UI or connect your own payment webhooks without platform fees or revenue share.">可以。Feishu Courseware 采用宽松的 MIT 开源协议，你可以免费用于个人付费专栏、训练营、企业内部培训或客户 SOP 交付，也可以自由二次开发、更换品牌视觉与接入自有支付回调，无需向第三方平台支付年费或抽成。</p>
+              <div class="faq-body">
+                <div class="faq-body-inner">
+                  <p class="faq-a" data-zh="可以。Feishu Courseware 采用宽松的 MIT 开源协议，你可以免费用于个人付费专栏、训练营、企业内部培训或客户 SOP 交付，也可以自由二次开发、更换品牌视觉与接入自有支付回调，无需向第三方平台支付年费或抽成。" data-en="Yes. Feishu Courseware is released under the permissive MIT license. Use it freely for paid courses, bootcamps, internal training, or client SOP portals, and customize the UI or connect your own payment webhooks without platform fees or revenue share.">可以。Feishu Courseware 采用宽松的 MIT 开源协议，你可以免费用于个人付费专栏、训练营、企业内部培训或客户 SOP 交付，也可以自由二次开发、更换品牌视觉与接入自有支付回调，无需向第三方平台支付年费或抽成。</p>
+                </div>
+              </div>
             </details>
 
-            <details class="faq-item">
+            <details class="faq-item" data-reveal>
               <summary class="faq-q">
                 <span data-zh="担心短信验证码接口被恶意刷爆、产生高额短信费怎么办？" data-en="How does it prevent SMS bombing and unexpected SMS bills?">担心短信验证码接口被恶意刷爆、产生高额短信费怎么办？</span>
                 <span class="faq-plus" aria-hidden="true"></span>
               </summary>
-              <p class="faq-a" data-zh="系统在接口层做了双重防线：首先，生产模式下非白名单（及已过期/已停用）手机号根本不会创建 challenge、也不会调用阿里云短信接口，外部扫描不会产生一分钱短信费；其次，发码与校验均受 SQLite 原子限流保护（手机号与可信 IP 双维度多时间窗），并建议在阿里云使用仅含 dysms:SendSms 最小权限的 RAM 子账号。" data-en="Two layers of defense protect your bill: in production, non-whitelisted (or expired/disabled) phones never trigger an OTP challenge or Alibaba Cloud SMS call; second, all OTP requests and verifications pass through atomic SQLite multi-window rate limits per phone and trusted IP. We also recommend a least-privilege RAM key scoped strictly to dysms:SendSms.">系统在接口层做了双重防线：首先，生产模式下非白名单（及已过期/已停用）手机号根本不会创建 challenge、也不会调用阿里云短信接口，外部扫描不会产生一分钱短信费；其次，发码与校验均受 SQLite 原子限流保护（手机号与可信 IP 双维度多时间窗），并建议在阿里云使用仅含 dysms:SendSms 最小权限的 RAM 子账号。</p>
+              <div class="faq-body">
+                <div class="faq-body-inner">
+                  <p class="faq-a" data-zh="系统在接口层做了双重防线：首先，生产模式下非白名单（及已过期/已停用）手机号根本不会创建 challenge、也不会调用阿里云短信接口，外部扫描不会产生一分钱短信费；其次，发码与校验均受 SQLite 原子限流保护（手机号与可信 IP 双维度多时间窗），并建议在阿里云使用仅含 dysms:SendSms 最小权限的 RAM 子账号。" data-en="Two layers of defense protect your bill: in production, non-whitelisted (or expired/disabled) phones never trigger an OTP challenge or Alibaba Cloud SMS call; second, all OTP requests and verifications pass through atomic SQLite multi-window rate limits per phone and trusted IP. We also recommend a least-privilege RAM key scoped strictly to dysms:SendSms.">系统在接口层做了双重防线：首先，生产模式下非白名单（及已过期/已停用）手机号根本不会创建 challenge、也不会调用阿里云短信接口，外部扫描不会产生一分钱短信费；其次，发码与校验均受 SQLite 原子限流保护（手机号与可信 IP 双维度多时间窗），并建议在阿里云使用仅含 dysms:SendSms 最小权限的 RAM 子账号。</p>
+                </div>
+              </div>
             </details>
           </div>
         </div>
@@ -377,11 +413,11 @@ DEMO_OTP=true pnpm dev</code></pre>
 
     <!-- Quiet Closing CTA -->
     <section class="closing-section">
-      <div class="container closing-inner">
+      <div class="container closing-inner" data-reveal>
         <h2 class="closing-title" data-zh="在飞书里专注写好课，交付与门禁交给 Feishu Courseware。" data-en="Focus on writing in Feishu. Leave delivery and access control to Feishu Courseware.">在飞书里专注写好课，交付与门禁交给 Feishu Courseware。</h2>
         <div class="cta-row">
           <a class="btn btn-primary" href="https://github.com/welkinlab/feishu-courseware" target="_blank" rel="noopener noreferrer" data-zh="查看 GitHub 源码" data-en="View GitHub Source">查看 GitHub 源码</a>
-          <a class="btn btn-secondary btn-secondary-band" href="#deploy" data-zh="30 秒本地试跑 ↑" data-en="30s Local Tryout ↑">30 秒本地试跑 ↑</a>
+          <a class="btn btn-secondary btn-secondary-band has-arrow" href="#deploy"><span data-zh="30 秒本地试跑" data-en="30s Local Tryout">30 秒本地试跑</span><span class="dir-arrow dir-n" aria-hidden="true">↑</span></a>
         </div>
       </div>
     </section>
@@ -397,8 +433,8 @@ DEMO_OTP=true pnpm dev</code></pre>
       <nav class="footer-links" aria-label="Footer">
         <a href="https://x.com/yucheng_ai" target="_blank" rel="noopener noreferrer">X (@yucheng_ai)</a>
         <a href="https://github.com/welkinlab" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://welkinlab.github.io/" target="_blank" rel="noopener noreferrer" data-zh="个人主站 ↗" data-en="WelkinLab ↗">个人主站 ↗</a>
-        <a href="https://welkinlab.github.io/projtidy/" target="_blank" rel="noopener noreferrer" data-zh="姊妹作品 ProjTidy ↗" data-en="ProjTidy ↗">姊妹作品 ProjTidy ↗</a>
+        <a class="has-arrow" href="https://welkinlab.github.io/" target="_blank" rel="noopener noreferrer"><span data-zh="个人主站" data-en="WelkinLab">个人主站</span><span class="dir-arrow dir-ne" aria-hidden="true">↗</span></a>
+        <a class="has-arrow" href="https://welkinlab.github.io/projtidy/" target="_blank" rel="noopener noreferrer"><span data-zh="姊妹作品 ProjTidy" data-en="ProjTidy">姊妹作品 ProjTidy</span><span class="dir-arrow dir-ne" aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </footer>
