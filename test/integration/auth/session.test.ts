@@ -77,6 +77,21 @@ describe("createSession", () => {
     expect(session?.tokenHash).not.toBe(token);
   });
 
+  it("会话与 Cookie 有效期为 30 天", async () => {
+    const user = await createTestUser({ phone: "13900139000" });
+    const token = await createSessionFor(user.id);
+
+    expect(cookieOptions.get("courseware_session")).toMatchObject({
+      maxAge: 30 * 24 * 60 * 60,
+    });
+    const session = await prisma.session.findUnique({
+      where: { tokenHash: hashToken(token) },
+    });
+    expect(Number(session!.expiresAt - session!.createdAt)).toBe(
+      30 * 24 * 60 * 60 * 1000,
+    );
+  });
+
   it("超过单用户并发会话上限时淘汰最早会话", async () => {
     vi.stubEnv("MAX_SESSIONS_PER_USER", "2");
     const user = await createTestUser({ phone: "13900139000" });

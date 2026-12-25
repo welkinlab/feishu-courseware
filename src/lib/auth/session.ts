@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db/prisma";
 import { toUserRole, type SessionUser } from "@/lib/db/models";
 
 const COOKIE_NAME = "courseware_session";
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const SESSION_TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 const DEFAULT_MAX_SESSIONS_PER_USER = 3;
 
