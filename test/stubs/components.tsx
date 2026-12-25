@@ -1,3 +1,4 @@
+import { forwardRef, type ComponentProps } from "react";
 import type { SiteSettings } from "@/lib/site";
 
 export function ArticleDocReader({
@@ -45,15 +46,16 @@ export function CourseSidebar({
 export function LoginModal({
   open,
   next,
-  returnTo,
+  siteName,
 }: {
   open: boolean;
   next: string;
-  returnTo: string;
+  siteName?: string;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <div data-testid="login-modal">
-      {`${String(open)}:${next}:${returnTo}`}
+    <div data-testid="login-modal" data-site-name={siteName}>
+      {`${String(open)}:${next}`}
     </div>
   );
 }
@@ -61,11 +63,38 @@ export function LoginModal({
 export function LoginModalLazy(props: {
   open: boolean;
   next: string;
-  returnTo: string;
   siteName?: string;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return <LoginModal {...props} />;
 }
+
+export function LoginModalHost({
+  initialOpen,
+  next,
+  siteName,
+}: {
+  initialOpen: boolean;
+  next: string;
+  siteName?: string;
+}) {
+  return (
+    <div data-testid="login-modal-host" data-site-name={siteName}>
+      {`${String(initialOpen)}:${next}`}
+    </div>
+  );
+}
+
+export const LoginTrigger = forwardRef<
+  HTMLAnchorElement,
+  ComponentProps<"a"> & { href: string }
+>(function LoginTrigger({ href, children, ...props }, ref) {
+  return (
+    <a ref={ref} href={href} {...props}>
+      {children}
+    </a>
+  );
+});
 
 export function LogoutButton() {
   return <button type="button" data-testid="logout">退出</button>;

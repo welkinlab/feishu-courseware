@@ -273,6 +273,66 @@ describe("FeishuDoc", () => {
     expect(sdk.options?.src).toBe(initialConfig.docUrl);
   });
 
+  it("相同文章下 initialConfig 对象引用变化不会销毁或重建文档实例", async () => {
+    const initialConfig = {
+      appId: "cli-test",
+      timestamp: 1,
+      nonceStr: "nonce",
+      signature: "signature",
+      url: "http://localhost:3000/",
+      jsApiList: ["DocsComponent"],
+      docUrl: "https://example.feishu.cn/docx/initial-token",
+    };
+
+    const { rerender } = render(
+      <FeishuDoc articleSlug="article-1" initialConfig={initialConfig} />,
+    );
+    await waitFor(() => expect(sdk.instance?.start).toHaveBeenCalled());
+    const firstInstance = sdk.instance;
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    rerender(
+      <FeishuDoc
+        articleSlug="article-1"
+        initialConfig={{ ...initialConfig, nonceStr: "next-nonce" }}
+        onDirectoryChange={vi.fn()}
+        onActiveAnchorChange={vi.fn()}
+        onReady={vi.fn()}
+      />,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(sdk.instance).toBe(firstInstance);
+    expect(firstInstance?.destroy).not.toHaveBeenCalled();
+    expect(firstInstance?.start).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("父组件重渲染后回调始终使用最新引用且不重建实例", async () => {
+    fetchMock.mockResolvedValue(configResponse());
+    const firstDirectoryChange = vi.fn();
+    const latestDirectoryChange = vi.fn();
+
+    const { rerender } = render(
+      <FeishuDoc articleSlug="article-1" onDirectoryChange={firstDirectoryChange} />,
+    );
+    await waitFor(() => expect(sdk.instance?.start).toHaveBeenCalled());
+    const firstInstance = sdk.instance;
+
+    rerender(<FeishuDoc articleSlug="article-1" onDirectoryChange={latestDirectoryChange} />);
+
+    const directoryCallback = sdk.instance?.register.mock.calls.find(
+      ([event]) => event === "DIRECTORY_CHANGE",
+    )?.[1] as (payload: unknown) => void;
+    directoryCallback([{ anchor: "intro", text: "介绍", indentLevel: 1 }]);
+
+    expect(latestDirectoryChange).toHaveBeenCalledWith([
+      { anchor: "intro", text: "介绍", indentLevel: 1 },
+    ]);
+    expect(firstDirectoryChange).not.toHaveBeenCalled();
+    expect(firstInstance?.destroy).not.toHaveBeenCalled();
+  });
+
   it("初始配置 URL 不匹配时回退 /api/feishu/config", async () => {
     fetchMock.mockResolvedValue(configResponse());
     const initialConfig = {

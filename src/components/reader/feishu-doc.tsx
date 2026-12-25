@@ -162,6 +162,10 @@ export function FeishuDoc({
   onReady?: (controls: DocControls) => void;
 }) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const initialConfigRef = useRef(initialConfig);
+  const onDirectoryChangeRef = useRef(onDirectoryChange);
+  const onActiveAnchorChangeRef = useRef(onActiveAnchorChange);
+  const onReadyRef = useRef(onReady);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [message, setMessage] = useState("正在加载文档内容…");
   const [reservedHeight, setReservedHeight] = useState<number | null>(() =>
@@ -169,7 +173,16 @@ export function FeishuDoc({
   );
   const [retryNonce, setRetryNonce] = useState(0);
 
+  // 每次父组件重渲染后同步最新 props，挂载 effect 只依赖文章与重试计数，避免重建文档实例。
   useEffect(() => {
+    initialConfigRef.current = initialConfig;
+    onDirectoryChangeRef.current = onDirectoryChange;
+    onActiveAnchorChangeRef.current = onActiveAnchorChange;
+    onReadyRef.current = onReady;
+  }, [initialConfig, onDirectoryChange, onActiveAnchorChange, onReady]);
+
+  useEffect(() => {
+    const currentInitialConfig = initialConfigRef.current;
     let cancelled = false;
     let component: DocComponentInstance | null = null;
     let loadingTimer: number | undefined;
@@ -229,11 +242,11 @@ export function FeishuDoc({
         const pageUrl = `${window.location.origin}${window.location.pathname}`;
         const useInitialConfig =
           retryNonce === 0 &&
-          Boolean(initialConfig) &&
-          initialConfig?.url === pageUrl;
+          Boolean(currentInitialConfig) &&
+          currentInitialConfig?.url === pageUrl;
         const configPromise =
-          useInitialConfig && initialConfig
-            ? Promise.resolve(initialConfig)
+          useInitialConfig && currentInitialConfig
+            ? Promise.resolve(currentInitialConfig)
             : fetchConfig();
 
         const [config] = await Promise.all([configPromise, loadSdk()]);
@@ -343,7 +356,7 @@ export function FeishuDoc({
 
           if (nextActive !== lastActiveAnchor) {
             lastActiveAnchor = nextActive;
-            onActiveAnchorChange?.(nextActive);
+            onActiveAnchorChangeRef.current?.(nextActive);
           }
         };
 
@@ -425,7 +438,7 @@ export function FeishuDoc({
           if (signature === lastAnchorSignature) return;
           lastAnchorSignature = signature;
           latestEntries = entries;
-          onDirectoryChange?.(latestEntries);
+          onDirectoryChangeRef.current?.(latestEntries);
           void refreshAnchorPositions();
         };
 
@@ -452,7 +465,7 @@ export function FeishuDoc({
         const jumpToAnchor = (anchor: string) => {
           jumpLockUntil = Date.now() + JUMP_LOCK_MS;
           lastActiveAnchor = anchor;
-          onActiveAnchorChange?.(anchor);
+          onActiveAnchorChangeRef.current?.(anchor);
           void (async () => {
             try {
               const result = await instance.invoke("GET_ANCHOR_TOP", anchor);
@@ -465,7 +478,7 @@ export function FeishuDoc({
             }
           })();
         };
-        onReady?.({ jumpToAnchor });
+        onReadyRef.current?.({ jumpToAnchor });
       } catch (error) {
         if (cancelled) return;
         clearLoadingTimer();
@@ -481,7 +494,7 @@ export function FeishuDoc({
       clearLoadingTimer();
       teardownInstance();
     };
-  }, [articleSlug, initialConfig, retryNonce, onActiveAnchorChange, onDirectoryChange, onReady]);
+  }, [articleSlug, retryNonce]);
 
   return (
     <div className="relative w-full overflow-hidden bg-white">

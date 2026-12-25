@@ -25,7 +25,7 @@ vi.mock("@/components/reader/article-doc-reader-lazy", async () =>
 vi.mock("@/components/reader/course-sidebar", async () =>
   import("@/test/stubs/components"),
 );
-vi.mock("@/components/auth/login-modal-lazy", async () =>
+vi.mock("@/components/auth/login-modal-host", async () =>
   import("@/test/stubs/components"),
 );
 vi.mock("@/lib/auth/session", () => ({
@@ -127,8 +127,20 @@ describe("ReaderPage", () => {
   it("登录弹窗带上当前文章和内部 next 参数", async () => {
     await renderPage({ article: "article-3", login: "1", next: "/?article=article-3" });
 
-    expect(screen.getByTestId("login-modal")).toHaveTextContent(
-      "true:/?article=article-3:/?article=article-3",
+    expect(screen.getByTestId("login-modal-host")).toHaveTextContent(
+      "true:/?article=article-3",
+    );
+    expect(screen.getByTestId("login-modal-host")).toHaveAttribute(
+      "data-site-name",
+      "自定义课件站",
+    );
+  });
+
+  it("普通页面始终挂载登录宿主但不自动打开弹窗", async () => {
+    await renderPage({ article: "article-0" });
+
+    expect(screen.getByTestId("login-modal-host")).toHaveTextContent(
+      "false:/?article=article-0",
     );
   });
 
@@ -165,8 +177,8 @@ describe("ReaderPage", () => {
   it("非法 next 参数回退到当前文章", async () => {
     await renderPage({ article: "article-0", login: "1", next: "//evil.example" });
 
-    expect(screen.getByTestId("login-modal")).toHaveTextContent(
-      "true:/?article=article-0:/?article=article-0",
+    expect(screen.getByTestId("login-modal-host")).toHaveTextContent(
+      "true:/?article=article-0",
     );
   });
 

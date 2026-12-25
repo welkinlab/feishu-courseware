@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight, LockKeyhole } from "lucide-react";
+import { LoginTrigger } from "@/components/auth/login-modal-host";
 import { formatArticleTitle } from "@/lib/content/articles";
 
 export interface ArticleNavItem {
@@ -84,13 +85,13 @@ export function ArticleNav({
               </Link>
             ) : null}
             {showLoginAction && loginHref ? (
-              <Link
+              <LoginTrigger
                 href={loginHref}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e6e8ec] bg-white px-3 text-xs font-medium text-[#18181b] transition-colors hover:border-[#cfd4dc] hover:bg-[#f7f8fa]"
               >
                 <LockKeyhole size={12} aria-hidden="true" className="text-[#71717a]" />
                 <span>登录解锁全部</span>
-              </Link>
+              </LoginTrigger>
             ) : null}
           </div>
         </div>

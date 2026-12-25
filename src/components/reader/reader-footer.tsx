@@ -1,6 +1,7 @@
 import { useId } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { LoginTrigger } from "@/components/auth/login-modal-host";
 import { formatArticleTitle } from "@/lib/content/articles";
 import { cn } from "@/lib/utils";
 
@@ -137,13 +138,13 @@ export function ReaderFooter({
                 </li>
                 {!user ? (
                   <li>
-                    <Link
+                    <LoginTrigger
                       href={loginHref}
                       className="inline-flex items-center gap-1 text-[13.5px] text-[#68707a] transition-colors hover:text-[#18181b]"
                     >
                       <span>登录</span>
                       <ArrowUpRight size={12} aria-hidden="true" />
-                    </Link>
+                    </LoginTrigger>
                   </li>
                 ) : null}
                 {user?.role === "ADMIN" ? (

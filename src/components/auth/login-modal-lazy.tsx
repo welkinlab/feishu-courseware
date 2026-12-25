@@ -7,12 +7,12 @@ const LoginModal = dynamic(
   { ssr: false, loading: () => null },
 );
 
-/** 仅当 URL 显式打开登录弹窗时加载。 */
+/** 仅在弹窗打开时加载登录弹窗代码块。 */
 export function LoginModalLazy(props: {
   open: boolean;
   next: string;
-  returnTo: string;
   siteName?: string;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return <LoginModal {...props} />;
 }

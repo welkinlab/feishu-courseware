@@ -17,16 +17,25 @@ const initialState: LoginState = {};
 const RESEND_SECONDS = 60;
 const OTP_SLOTS = [0, 1, 2, 3, 4, 5] as const;
 
+function cleanLoginQueryParams() {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.get("login") !== "1" && !url.searchParams.has("next")) return;
+  url.searchParams.delete("login");
+  url.searchParams.delete("next");
+  window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
 export function LoginModal({
   open,
   next,
-  returnTo,
   siteName = DEFAULT_SITE_SETTINGS.siteName,
+  onOpenChange,
 }: {
   open: boolean;
   next: string;
-  returnTo: string;
   siteName?: string;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<"phone" | "code">("phone");
@@ -65,8 +74,17 @@ export function LoginModal({
   const phoneReady = phone.length === 11;
   const activeSlot = Math.min(code.length, OTP_SLOTS.length - 1);
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      onOpenChange?.(true);
+      return;
+    }
+    cleanLoginQueryParams();
+    onOpenChange?.(false);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) router.replace(returnTo); }}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-[396px] gap-0 overflow-hidden rounded-[22px] border border-[#e6e8ec]/90 bg-white p-0 shadow-[0_24px_64px_rgba(15,23,42,0.12),0_2px_10px_rgba(15,23,42,0.05)] sm:max-w-[396px]">
         <div className="relative overflow-hidden px-6 pb-5 pt-7">
           <div
@@ -126,8 +144,8 @@ export function LoginModal({
                 <Label htmlFor="modal-phone" className="text-xs font-medium text-[#68707a]">
                   手机号
                 </Label>
-                <div className="flex h-12 items-center overflow-hidden rounded-xl border border-[#e6e8ec] bg-[#f6f7f9] transition-[border-color,background-color,box-shadow] duration-150 hover:border-[#d4d8e0] focus-within:border-[#18181b] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#18181b]/8">
-                  <span className="flex h-full w-14 shrink-0 items-center justify-center border-r border-[#e6e8ec]/90 text-xs font-medium text-[#68707a] tabular-nums">
+                <div className="flex h-12 items-center overflow-hidden rounded-xl border border-[#e2e5ea] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.02)] transition-[border-color,box-shadow] duration-150 hover:border-[#cfd4dc] focus-within:border-[#8b929e] focus-within:shadow-[0_0_0_3px_rgba(24,24,27,0.06)] focus-within:hover:border-[#8b929e]">
+                  <span className="flex h-full w-14 shrink-0 items-center justify-center border-r border-[#eceef2] text-xs font-medium text-[#68707a] tabular-nums">
                     +86
                   </span>
                   <Input
@@ -139,7 +157,7 @@ export function LoginModal({
                     placeholder="请输入手机号"
                     value={phone}
                     onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 11))}
-                    className="h-full border-0 bg-transparent px-3.5 text-[15px] font-medium tracking-[0.04em] text-[#18181b] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9ca3af] tabular-nums shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                    className="login-phone-input h-full min-w-0 rounded-none border-0 bg-transparent px-3.5 text-[15px] font-medium tracking-[0.04em] text-[#18181b] placeholder:font-normal placeholder:tracking-normal placeholder:text-[#9ca3af] tabular-nums shadow-none outline-none focus:outline-none focus-visible:border-transparent focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
                     autoFocus
                     required
                   />
@@ -219,7 +237,7 @@ export function LoginModal({
                     <input
                       id="modal-code"
                       name="code"
-                      className="peer absolute inset-0 z-10 h-12 w-full cursor-text border-0 bg-transparent text-transparent caret-transparent shadow-none outline-none selection:bg-transparent focus:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                      className="peer absolute inset-0 z-10 h-12 w-full cursor-text border-0 bg-transparent text-transparent caret-transparent shadow-none outline-none selection:bg-transparent focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
                       type="text"
                       inputMode="numeric"
                       autoComplete="one-time-code"
@@ -230,7 +248,7 @@ export function LoginModal({
                       required
                     />
                     <div
-                      className="grid grid-cols-6 gap-2 peer-focus:[&_[data-active='true']]:border-[#18181b] peer-focus:[&_[data-active='true']]:bg-white peer-focus:[&_[data-active='true']]:ring-2 peer-focus:[&_[data-active='true']]:ring-[#18181b]/10 peer-focus:[&_[data-caret='true']]:opacity-100"
+                      className="grid grid-cols-6 gap-2 peer-focus:[&_[data-active='true']]:border-[#8b929e] peer-focus:[&_[data-active='true']]:bg-white peer-focus:[&_[data-active='true']]:shadow-[0_0_0_3px_rgba(24,24,27,0.06)] peer-focus:[&_[data-caret='true']]:opacity-100"
                       aria-hidden="true"
                     >
                       {OTP_SLOTS.map((slot) => {

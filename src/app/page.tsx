@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookOpen } from "lucide-react";
-import { LoginModalLazy } from "@/components/auth/login-modal-lazy";
+import { LoginModalHost, LoginTrigger } from "@/components/auth/login-modal-host";
 import { UserMenu } from "@/components/auth/user-menu";
 import { ArticleBanner } from "@/components/reader/article-banner";
 import { ArticleDocReaderLazy } from "@/components/reader/article-doc-reader-lazy";
@@ -58,7 +58,6 @@ export default async function ReaderPage({
   const selectedIsPublic = selected ? (publicById.get(selected.id) ?? false) : false;
   const requiresLogin = selected ? !canReadArticle(selected, user, articles, visibility) : false;
   const nextTarget = requestedNext ?? (selected ? `/?article=${encodeURIComponent(selected.slug)}` : "");
-  const returnTo = selected ? `/?article=${encodeURIComponent(selected.slug)}` : "/";
 
   if (user && loginOpen) redirect(nextTarget || (user.role === "ADMIN" ? "/admin" : "/"));
 
@@ -161,7 +160,7 @@ export default async function ReaderPage({
                   size="sm"
                   className="h-9 rounded-full bg-[#18181b] px-4 text-[13px] font-medium text-white shadow-none transition-colors hover:bg-[#27272a]"
                 >
-                  <Link href={loginHref}>登录</Link>
+                  <LoginTrigger href={loginHref}>登录</LoginTrigger>
                 </Button>
               ) : (
                 <UserMenu user={{ phone: user.phone, role: user.role }} />
@@ -251,14 +250,12 @@ export default async function ReaderPage({
 
       <MobileDock {...sidebarProps} articleSlug={selected?.slug} />
 
-      {loginOpen ? (
-        <LoginModalLazy
-          open
-          next={nextTarget}
-          returnTo={returnTo}
-          siteName={siteSettings.siteName}
-        />
-      ) : null}
+      <LoginModalHost
+        key={`${loginOpen ? "login" : "closed"}:${selected?.id ?? "none"}`}
+        initialOpen={loginOpen}
+        next={nextTarget}
+        siteName={siteSettings.siteName}
+      />
     </>
   );
 }

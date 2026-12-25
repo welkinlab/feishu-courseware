@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ArrowRight, LockKeyhole } from "lucide-react";
+import { LoginTrigger } from "@/components/auth/login-modal-host";
 import { ArticleBanner } from "@/components/reader/article-banner";
 import { Button } from "@/components/ui/button";
 import { formatArticleTitle, formatDate } from "@/lib/content/articles";
@@ -52,13 +52,13 @@ export function LockedArticleCard({
           asChild
           className="group relative z-10 mt-7 h-10 rounded-full bg-[#18181b] px-6 text-[13.5px] font-medium text-white shadow-none transition-[background-color,transform] duration-150 hover:bg-[#27272a] active:scale-[0.98]"
         >
-          <Link href={loginHref}>
+          <LoginTrigger href={loginHref}>
             登录后阅读
             <ArrowRight
               size={14}
               className="transition-transform duration-150 group-hover:translate-x-0.5"
             />
-          </Link>
+          </LoginTrigger>
         </Button>
       </div>
     </div>

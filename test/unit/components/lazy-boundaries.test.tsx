@@ -45,10 +45,10 @@ describe("lazy client boundaries", () => {
   });
 
   it("按需加载登录弹窗", async () => {
-    render(<LoginModalLazy open next="/" returnTo="/" />);
+    render(<LoginModalLazy open next="/" />);
 
     expect(await screen.findByTestId("login-modal")).toHaveTextContent(
-      "true:/:/",
+      "true:/",
     );
   });
 });

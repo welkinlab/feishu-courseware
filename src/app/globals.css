@@ -159,6 +159,18 @@
   }
 }
 
+/* 登录手机号输入：屏蔽浏览器自动填充的蓝/黄底色，保持与 +86 前缀的统一白底。 */
+.login-phone-input:-webkit-autofill,
+.login-phone-input:-webkit-autofill:hover,
+.login-phone-input:-webkit-autofill:focus,
+.login-phone-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: #18181b;
+  caret-color: #18181b;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
 @utility paper-grid {
   background-image:
     linear-gradient(rgba(24, 24, 27, 0.03) 1px, transparent 1px),
