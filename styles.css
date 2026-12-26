@@ -149,9 +149,8 @@ summary:focus-visible {
 }
 
 .brand-icon {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
+  width: 30px;
+  height: 30px;
   filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.14));
   transition:
     transform var(--dur-tactile) var(--ease-tactile),
@@ -1050,9 +1049,8 @@ html.js-motion .faq-item.is-open .faq-body {
 }
 
 .footer-brand img {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
+  width: 24px;
+  height: 24px;
 }
 
 .footer-links {
@@ -1382,8 +1380,8 @@ html.js-motion [data-reveal].is-revealed {
 
 @media (max-width: 420px) {
   .brand-icon {
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
   }
 
   .brand-name {
