@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <!-- Primary body gradient: rich violet -> vivid magenta -> warm sunset orange -->
+    <linearGradient id="fc-body" x1="14%" y1="8%" x2="86%" y2="94%">
+      <stop offset="0%" stop-color="#8328FC"/>
+      <stop offset="34%" stop-color="#B921F6"/>
+      <stop offset="64%" stop-color="#F626B6"/>
+      <stop offset="100%" stop-color="#FDAA42"/>
+    </linearGradient>
+    <!-- Subtle warm amber bloom on bottom-right corner to match 3-corner richness -->
+    <radialGradient id="fc-warm" cx="88%" cy="88%" r="58%">
+      <stop offset="0%" stop-color="#FFB13E" stop-opacity="0.72"/>
+      <stop offset="52%" stop-color="#FC587C" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FC349E" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Folded top-right dog-ear flap: warm peach to apricot -->
+    <linearGradient id="fc-flap" x1="12%" y1="8%" x2="88%" y2="94%">
+      <stop offset="0%" stop-color="#FCC173"/>
+      <stop offset="55%" stop-color="#FDA974"/>
+      <stop offset="100%" stop-color="#FC9D7A"/>
+    </linearGradient>
+  </defs>
+  <!-- Document body with 100% transparent keyhole cutout via fill-rule="evenodd" -->
+  <path fill-rule="evenodd" clip-rule="evenodd" fill="url(#fc-body)"
+        d="M 168 63
+           H 308
+           L 420 175
+           V 373
+           A 76 76 0 0 1 344 449
+           H 168
+           A 76 76 0 0 1 92 373
+           V 139
+           A 76 76 0 0 1 168 63
+           Z
+           M 233.8 282
+           A 44 44 0 1 1 278.2 282
+           L 297.6 346.6
+           A 8 8 0 0 1 289.9 357
+           H 222.1
+           A 8 8 0 0 1 214.4 346.6
+           Z"/>
+  <path fill-rule="evenodd" clip-rule="evenodd" fill="url(#fc-warm)"
+        d="M 168 63
+           H 308
+           L 420 175
+           V 373
+           A 76 76 0 0 1 344 449
+           H 168
+           A 76 76 0 0 1 92 373
+           V 139
+           A 76 76 0 0 1 168 63
+           Z
+           M 233.8 282
+           A 44 44 0 1 1 278.2 282
+           L 297.6 346.6
+           A 8 8 0 0 1 289.9 357
+           H 222.1
+           A 8 8 0 0 1 214.4 346.6
+           Z"/>
+  <!-- Folded top-right dog-ear flap flush on top of diagonal -->
+  <path fill="url(#fc-flap)"
+        d="M 308 63
+           L 420 175
+           H 352
+           A 44 44 0 0 1 308 131
+           Z"/>
+</svg>
